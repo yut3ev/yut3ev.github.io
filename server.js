@@ -28,9 +28,10 @@ marked.setOptions({ gfm: true });
 
 const FIELDS = {
   projects: ['title', 'slug', 'summary', 'content', 'tags', 'image', 'github', 'demo', 'date', 'featured', 'published'],
-  writeups: ['title', 'slug', 'summary', 'content', 'category', 'platform', 'difficulty', 'tags', 'cover', 'date', 'featured', 'published'],
+  writeups: ['title', 'slug', 'summary', 'content', 'category', 'platform', 'difficulty', 'tags', 'cover', 'date', 'series', 'seriesOrder', 'featured', 'published'],
   certificates: ['title', 'issuer', 'date', 'credentialId', 'url', 'image'],
   hof: ['company', 'title', 'cve', 'severity', 'bounty', 'date', 'url', 'logo', 'notes'],
+  platforms: ['name', 'handle', 'rank', 'stats', 'url', 'color', 'icon'],
   socials: ['platform', 'url', 'icon'],
   skills: ['name', 'category', 'level'],
   experience: ['role', 'company', 'period', 'description', 'url'],
@@ -65,6 +66,7 @@ function clean(col, body = {}, existing = {}) {
     if (f === 'tags') v = toTags(v);
     else if (f === 'featured' || f === 'published') v = Boolean(v);
     else if (f === 'level') v = Math.max(0, Math.min(100, Number(v) || 0));
+    else if (f === 'seriesOrder') v = Math.max(0, parseInt(v, 10) || 0);
     else v = typeof v === 'string' ? v : String(v ?? '');
     out[f] = v;
   }
@@ -139,6 +141,7 @@ app.get('/api/site', (req, res) => {
     experience: db.experience,
     certificates: db.certificates,
     hof: db.hof,
+    platforms: db.platforms,
     projects: publicList(db.projects),
     writeups: publicList(db.writeups),
   });

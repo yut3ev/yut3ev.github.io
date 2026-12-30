@@ -26,3 +26,12 @@ CREATE TABLE IF NOT EXISTS auth_failures (
   ts INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_auth_failures_ip_ts ON auth_failures(ip, ts);
+
+CREATE TABLE IF NOT EXISTS reactions (
+  path TEXT NOT NULL,
+  ip TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  ts INTEGER NOT NULL,
+  PRIMARY KEY (path, ip, kind)
+);
+CREATE INDEX IF NOT EXISTS idx_reactions_path ON reactions(path);

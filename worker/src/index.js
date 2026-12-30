@@ -104,6 +104,56 @@ export default {
       return json({ ok: true, views }, 200, request, env, { 'Cache-Control': 'public, max-age=60' });
     }
 
+    // ---- Public post reactions (like / fire / ghost, deduped per IP)
+    if (pathname === '/api/reactions' && request.method === 'GET') {
+      const ip = clientIp(request);
+      const rawP = sanitizeStr(url.searchParams.get('path') || '/', 200) || '/';
+      const path = rawP.length > 1 ? rawP.replace(/\/+$/, '') || '/' : '/';
+      const [rows, mineRows] = await Promise.all([
+        env.DB.prepare('SELECT kind, COUNT(*) AS n FROM reactions WHERE path = ? GROUP BY kind').bind(path).all(),
+        env.DB.prepare('SELECT kind FROM reactions WHERE path = ? AND ip = ?').bind(path, ip).all(),
+      ]);
+      const counts = { like: 0, fire: 0, ghost: 0 };
+      for (const r of (rows.results || [])) if (r.kind in counts) counts[r.kind] = r.n || 0;
+      const mine = (mineRows.results || []).map((r) => r.kind);
+      return json({ ok: true, counts, mine }, 200, request, env);
+    }
+
+    if (pathname === '/api/reactions' && request.method === 'POST') {
+      const now = Date.now();
+      const ip = clientIp(request);
+      const blockedRow = await env.DB.prepare('SELECT ip FROM blocked_ips WHERE ip = ?').bind(ip).first();
+      if (blockedRow) return json({ ok: false, blocked: true }, 403, request, env);
+
+      let body = {};
+      try { body = await request.json(); } catch { body = {}; }
+      const rawP = sanitizeStr(body.path || '', 200);
+      const path = rawP.length > 1 ? rawP.replace(/\/+$/, '') : rawP;
+      const kind = sanitizeStr(body.kind || '', 16);
+      if (!/^\/(writeups|projects)\/.+/.test(path) || !['like', 'fire', 'ghost'].includes(kind)) {
+        return json({ ok: false, error: 'Invalid path or reaction' }, 400, request, env);
+      }
+
+      const existing = await env.DB.prepare(
+        'SELECT 1 AS ok FROM reactions WHERE path = ? AND ip = ? AND kind = ?'
+      ).bind(path, ip, kind).first();
+      let active = false;
+      if (existing) {
+        await env.DB.prepare('DELETE FROM reactions WHERE path = ? AND ip = ? AND kind = ?').bind(path, ip, kind).run();
+      } else {
+        await env.DB.prepare('INSERT OR IGNORE INTO reactions (path, ip, kind, ts) VALUES (?, ?, ?, ?)').bind(path, ip, kind, now).run();
+        active = true;
+      }
+      const [rows, mineRows] = await Promise.all([
+        env.DB.prepare('SELECT kind, COUNT(*) AS n FROM reactions WHERE path = ? GROUP BY kind').bind(path).all(),
+        env.DB.prepare('SELECT kind FROM reactions WHERE path = ? AND ip = ?').bind(path, ip).all(),
+      ]);
+      const counts = { like: 0, fire: 0, ghost: 0 };
+      for (const r of (rows.results || [])) if (r.kind in counts) counts[r.kind] = r.n || 0;
+      const mine = (mineRows.results || []).map((r) => r.kind);
+      return json({ ok: true, active, counts, mine }, 200, request, env);
+    }
+
     // ---- Public visit logger
     if (pathname === '/api/hit' && request.method === 'POST') {
       const now = Date.now();
@@ -186,7 +236,7 @@ export default {
 
         const [
           totalVisits, visits24h, visits7d, visits30d, uniqueIps24h, uniqueIpsTotal, suspicious24h, blockedCount,
-          topPages, topCountries, rawReferrers, topIps, alerts, recent, blocked,
+          topPages, topCountries, rawReferrers, topIps, alerts, recent, blocked, topReactions,
         ] = await Promise.all([
           env.DB.prepare('SELECT COUNT(*) AS n FROM visits').first(),
           env.DB.prepare('SELECT COUNT(*) AS n FROM visits WHERE ts > ?').bind(t24).first(),
@@ -215,6 +265,14 @@ export default {
           `).bind(t24).all(),
           env.DB.prepare('SELECT id, ts, ip, country, city, asn, org, path, referrer, ua, suspicious, blocked FROM visits ORDER BY ts DESC LIMIT 50').all(),
           env.DB.prepare('SELECT ip, reason, created_at FROM blocked_ips ORDER BY created_at DESC').all(),
+          env.DB.prepare(`
+            SELECT path,
+                   SUM(CASE WHEN kind = 'like' THEN 1 ELSE 0 END) AS likes,
+                   SUM(CASE WHEN kind = 'fire' THEN 1 ELSE 0 END) AS fires,
+                   SUM(CASE WHEN kind = 'ghost' THEN 1 ELSE 0 END) AS ghosts,
+                   COUNT(*) AS total
+            FROM reactions GROUP BY path ORDER BY total DESC LIMIT 10
+          `).all(),
         ]);
 
         const refCounts = new Map();
@@ -254,6 +312,7 @@ export default {
           alerts: alerts.results || [],
           recent: recent.results || [],
           blocked: blocked.results || [],
+          topReactions: topReactions.results || [],
         }, 200, request, env);
       }
 

@@ -52,7 +52,10 @@
       dl_asc: 'DOWNLOAD .ASC', pgp_key_lbl: 'ASCII-ARMORED PUBLIC KEY',
       pgp_empty: 'No PGP public key configured yet. Add your key and fingerprint from /admin → Profile & Texts.',
       pgp_usage: 'IMPORT VIA GPG', sectxt_lbl: 'RFC 9116 · /.WELL-KNOWN/SECURITY.TXT', view_raw: 'VIEW RAW',
-      views_lbl: 'VIEWS',
+      views_lbl: 'VIEWS', focus_on: 'FOCUS', focus_off: 'EXIT FOCUS',
+      save_post: 'SAVE', saved_post: 'SAVED', saved_chip: '★ SAVED',
+      series_lbl: 'SERIES', part_of: 'PART', of_lbl: 'OF',
+      platforms_title: 'SECURITY PLATFORMS', react_lbl: 'REACT',
     },
     ar: {
       nav_home: 'الرئيسية', nav_about: 'عني', nav_writeups: 'المقالات', nav_projects: 'المشاريع',
@@ -91,7 +94,10 @@
       dl_asc: 'تحميل .ASC', pgp_key_lbl: 'المفتاح العام (PGP PUBLIC KEY)',
       pgp_empty: 'لم يتم إضافة مفتاح PGP بعد. أضف المفتاح العام والبصمة من /admin → Profile & Texts.',
       pgp_usage: 'الاستيراد عبر GPG', sectxt_lbl: 'ملف /.WELL-KNOWN/SECURITY.TXT', view_raw: 'عرض الخام',
-      views_lbl: 'مشاهدة',
+      views_lbl: 'مشاهدة', focus_on: 'تركيز', focus_off: 'إنهاء التركيز',
+      save_post: 'حفظ', saved_post: 'محفوظ', saved_chip: '★ المحفوظة',
+      series_lbl: 'سلسلة', part_of: 'الجزء', of_lbl: 'من',
+      platforms_title: 'منصات الأمن السيبراني', react_lbl: 'تفاعل',
     },
   };
   const t = (k) => (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k;
@@ -146,6 +152,66 @@
 
   const ghostRow = (size = 30) => [COLORS.blinky, COLORS.pinky, COLORS.inky, COLORS.clyde].map((c) => ghostSVG(c, size, 'left')).join('');
 
+  const getBookmarks = () => {
+    try { return JSON.parse(localStorage.getItem('pm_bookmarks') || '[]') || []; } catch { return []; }
+  };
+  const isBookmarked = (slugVal) => getBookmarks().includes(slugVal);
+  const toggleBookmark = (slugVal) => {
+    let arr = getBookmarks();
+    const had = arr.includes(slugVal);
+    arr = had ? arr.filter((x) => x !== slugVal) : [...arr, slugVal];
+    try { localStorage.setItem('pm_bookmarks', JSON.stringify(arr)); } catch { /* ignore */ }
+    return !had;
+  };
+  let mermaidPromise = null;
+  function loadMermaid() {
+    if (window.mermaid) return Promise.resolve(window.mermaid);
+    if (mermaidPromise) return mermaidPromise;
+    mermaidPromise = new Promise((resolve, reject) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js';
+      sc.onload = () => {
+        window.mermaid.initialize({
+          startOnLoad: false,
+          theme: 'dark',
+          securityLevel: 'strict',
+          themeVariables: {
+            background: '#04041a',
+            primaryColor: '#0e0e3a',
+            primaryTextColor: '#ffe600',
+            primaryBorderColor: '#2121de',
+            lineColor: '#00ffff',
+            secondaryColor: '#1a0a2e',
+            tertiaryColor: '#05051a',
+          },
+        });
+        resolve(window.mermaid);
+      };
+      sc.onerror = reject;
+      document.head.appendChild(sc);
+    });
+    return mermaidPromise;
+  }
+
+  function platformsBlock() {
+    const list = SITE.platforms || [];
+    if (!list.length) return '';
+    return `<section class="section container">${secHead(t('platforms_title'), '#3dff7a')}
+      <div class="plat-grid">
+        ${list.map((p) => {
+          const c = /^#[0-9a-f]{3,8}$/i.test(p.color || '') ? p.color : COLORS.inky;
+          return `<a class="maze-box plat-card reveal" href="${safeUrl(p.url)}" target="_blank" rel="noopener" style="--accent:${c}">
+            <div class="plat-ico"><i class="${iconCls(p.icon || 'fa-solid fa-shield-halved')}"></i></div>
+            <div class="plat-info">
+              <div class="plat-top"><b>${esc(p.name)}</b>${p.rank ? `<span class="plat-rank">${esc(p.rank)}</span>` : ''}</div>
+              ${p.handle ? `<div class="plat-handle">${esc(p.handle)}</div>` : ''}
+              ${p.stats ? `<div class="plat-stats">${esc(p.stats)}</div>` : ''}
+            </div>
+          </a>`;
+        }).join('')}
+      </div></section>`;
+  }
+
   function writeupCard(w) {
     const c = catColor(w.category);
     const rtl = isArabic(w.title + ' ' + w.summary);
@@ -154,6 +220,7 @@
       <div class="card-body">
         <div class="card-meta"><span class="badge">${ghostSVG(c, 12)} ${esc(w.category || 'WRITEUP')}</span>
           ${w.difficulty ? `<span class="diff diff-${slug(w.difficulty)}">${esc(w.difficulty)}</span>` : ''}
+          ${w.series ? `<span class="series-tag"><i class="fa-solid fa-layer-group"></i> ${esc(w.series)}</span>` : ''}
           ${w.platform ? `<span class="meta-dim">${esc(w.platform)}</span>` : ''}</div>
         <h3>${esc(w.title)}</h3>
         <p>${esc(w.summary)}</p>
@@ -327,6 +394,8 @@
       <div class="grid">${hof.map(hofCard).join('')}</div>
     </section>` : ''}
 
+    ${platformsBlock()}
+
     ${SITE.certificates.length ? `<section class="section container">
       ${secHead(t('certs'), COLORS.inky, '/certificates')}
       <div class="grid">${SITE.certificates.slice(0, 3).map(certCard).join('')}</div>
@@ -356,6 +425,7 @@
       </div>
     </section>
     ${SITE.skills.length ? `<section class="section container">${secHead(t('power_ups'), COLORS.inky)}${skillsBlock()}</section>` : ''}
+    ${platformsBlock()}
     ${SITE.experience.length ? `<section class="section container">${secHead(t('experience'), COLORS.blinky)}${experienceBlock()}</section>` : ''}
     ${contactBlock()}`;
   }
@@ -366,14 +436,16 @@
     let tag = params.get('tag') || '';
     let q = '';
     const all = [...SITE.writeups].sort(byDate);
-    const cats = ['ALL', ...new Set(all.map((w) => w.category).filter(Boolean))];
+    const cats = ['ALL', ...new Set(all.map((w) => w.category).filter(Boolean)), '__SAVED__'];
 
     app.innerHTML = `
     <section class="container page-head"><h1>${ghostSVG(COLORS.blinky, 34)} ${t('nav_writeups')}</h1>
       <p>${t('writeups_desc')}</p></section>
     <section class="container">
       <div class="filters" id="filters">
-        ${cats.map((c) => `<button class="chip" data-cat="${esc(c)}" style="--accent:${c === 'ALL' ? COLORS.pac : catColor(c)}">${c === 'ALL' ? '<span class="pac" style="--s:12px"></span>' : ghostSVG(catColor(c), 14)} ${esc(c === 'ALL' ? t('all') : c.toUpperCase())}</button>`).join('')}
+        ${cats.map((c) => c === '__SAVED__'
+          ? `<button class="chip" data-cat="__SAVED__" style="--accent:${COLORS.pac}">${t('saved_chip')} (${getBookmarks().length})</button>`
+          : `<button class="chip" data-cat="${esc(c)}" style="--accent:${c === 'ALL' ? COLORS.pac : catColor(c)}">${c === 'ALL' ? '<span class="pac" style="--s:12px"></span>' : ghostSVG(catColor(c), 14)} ${esc(c === 'ALL' ? t('all') : c.toUpperCase())}</button>`).join('')}
         <label class="search"><i class="fa-solid fa-magnifying-glass" style="color:var(--pac)"></i><input id="q" placeholder="${t('search_ph')}" autocomplete="off"></label>
       </div>
       <div id="tag-info"></div>
@@ -383,9 +455,10 @@
     const draw = () => {
       $$('.chip', app).forEach((b) => b.classList.toggle('on', b.dataset.cat === cat));
       const ql = q.toLowerCase();
-      const list = all.filter((w) => (cat === 'ALL' || w.category === cat)
+      const bm = cat === '__SAVED__' ? new Set(getBookmarks()) : null;
+      const list = all.filter((w) => (cat === 'ALL' || (cat === '__SAVED__' ? bm.has(w.slug) : w.category === cat))
         && (!tag || (w.tags || []).includes(tag))
-        && (!ql || [w.title, w.summary, w.platform, ...(w.tags || [])].join(' ').toLowerCase().includes(ql)));
+        && (!ql || [w.title, w.summary, w.platform, w.series, ...(w.tags || [])].join(' ').toLowerCase().includes(ql)));
       $('#tag-info').innerHTML = tag ? `<p style="margin:-10px 0 20px"><span class="tag">#${esc(tag)}</span> <a href="#" id="clear-tag" style="font-family:var(--pixel);font-size:8px;margin-inline-start:8px">${t('clear')}</a></p>` : '';
       $('#list').innerHTML = list.length ? `<div class="grid">${list.map(writeupCard).join('')}</div>` : emptyMsg(t('no_results'));
       const ct = $('#clear-tag'); if (ct) ct.onclick = (e) => { e.preventDefault(); tag = ''; history.replaceState(null, '', '/writeups'); draw(); };
@@ -724,11 +797,19 @@
     const shareTitle = encodeURIComponent(`${item.title} — ${SITE.settings.siteName || 'yutaev'}`);
     const related = isW ? getRelatedWriteups(item) : [];
     const showGiscus = isW && SITE.settings.giscusEnabled && SITE.settings.giscusRepo && SITE.settings.giscusRepoId && SITE.settings.giscusCategoryId;
+    const seriesList = isW && item.series
+      ? SITE.writeups.filter((w) => w.series === item.series).sort((a, b) => (Number(a.seriesOrder) || 999) - (Number(b.seriesOrder) || 999) || String(a.date || '').localeCompare(String(b.date || '')))
+      : [];
+    const seriesIdx = seriesList.findIndex((w) => w.slug === item.slug);
+    const savedNow = isW && isBookmarked(item.slug);
+    const curFont = Math.max(13, Math.min(22, Number(localStorage.getItem('pm_font_size')) || 15.5));
+    const telBase = String(SITE?.settings?.telemetryUrl || '').trim().replace(/\/+$/, '');
+    const postPath = `/${kind}/${item.slug}`;
 
     document.title = `${item.title} — ${SITE.settings.siteName || SITE.settings.name}`;
     app.innerHTML = `
     <article class="container">
-      <a class="back" href="/${kind}">${t('back_to')} ${isW ? t('nav_writeups') : t('nav_projects')}</a>
+      <a class="back no-focus" href="/${kind}">${t('back_to')} ${isW ? t('nav_writeups') : t('nav_projects')}</a>
       <header class="maze-box post-head ${postRtl ? 'rtl' : ''}" ${postRtl ? 'dir="rtl"' : ''} style="--accent:${c}">
         <div class="card-meta">
           ${isW ? `<span class="badge">${ghostSVG(c, 12)} ${esc(item.category || 'WRITEUP')}</span>` : `<span class="badge">${ghostSVG(COLORS.pinky, 12)} PROJECT</span>`}
@@ -749,11 +830,37 @@
           ${item.github ? `<a class="btn btn-pac btn-sm" href="${safeUrl(item.github)}" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> ${t('source')}</a>` : ''}
           ${item.demo ? `<a class="btn btn-cyan btn-sm" href="${safeUrl(item.demo)}" target="_blank" rel="noopener"><i class="fa-solid fa-play"></i> ${t('live_demo')}</a>` : ''}</div>` : ''}
       </header>
+      <div class="read-tools">
+        <button type="button" class="btn btn-sm btn-cyan" id="focus-btn"><i class="fa-solid fa-expand"></i> ${t('focus_on')}</button>
+        <div class="font-btns">
+          <button type="button" class="btn btn-sm btn-pink" id="font-dec" aria-label="Decrease font">A-</button>
+          <span id="font-val">${Math.round(curFont)}px</span>
+          <button type="button" class="btn btn-sm btn-pink" id="font-inc" aria-label="Increase font">A+</button>
+        </div>
+        ${isW ? `<button type="button" class="btn btn-sm ${savedNow ? 'btn-pac' : 'btn-cyan'}" id="bm-btn"><i class="fa-${savedNow ? 'solid' : 'regular'} fa-bookmark"></i> ${savedNow ? t('saved_post') : t('save_post')}</button>` : ''}
+      </div>
+      ${seriesList.length > 1 ? `<div class="maze-box series-box ${postRtl ? 'rtl' : ''}" ${postRtl ? 'dir="rtl"' : ''}>
+        <div class="series-head"><i class="fa-solid fa-layer-group"></i> <b>${t('series_lbl')}: ${esc(item.series)}</b> <span>${t('part_of')} ${seriesIdx + 1} ${t('of_lbl')} ${seriesList.length}</span></div>
+        <ol class="series-list">
+          ${seriesList.map((sw, i) => `<li class="${sw.slug === item.slug ? 'cur' : ''}">
+            ${sw.slug === item.slug ? `<span>${i + 1}. ${esc(sw.title)}</span>` : `<a href="/writeups/${encodeURIComponent(sw.slug)}">${i + 1}. ${esc(sw.title)}</a>`}
+          </li>`).join('')}
+        </ol>
+      </div>` : ''}
       ${cover ? `<div class="post-cover"><img src="${esc(cover)}" alt=""></div>` : ''}
       <div class="post-layout" id="post-layout">
         <aside class="maze-box toc ${postRtl ? 'rtl' : ''}" id="toc"></aside>
-        <div class="prose ${postRtl ? 'rtl' : ''}" ${postRtl ? 'dir="rtl"' : ''} id="prose">${item.html}</div>
+        <div class="prose ${postRtl ? 'rtl' : ''}" ${postRtl ? 'dir="rtl"' : ''} id="prose" style="font-size:${curFont}px">${item.html}</div>
       </div>
+
+      ${isW && telBase ? `<div class="maze-box react-bar">
+        <span class="share-label"><i class="fa-solid fa-heart"></i> ${t('react_lbl')}</span>
+        <div class="react-btns">
+          <button type="button" class="react-btn" data-react="like">👍 <b>0</b></button>
+          <button type="button" class="react-btn" data-react="fire">🔥 <b>0</b></button>
+          <button type="button" class="react-btn" data-react="ghost">👻 <b>0</b></button>
+        </div>
+      </div>` : ''}
 
       <div class="maze-box share-bar">
         <span class="share-label"><i class="fa-solid fa-share-nodes"></i> ${t('share')}</span>
@@ -780,6 +887,73 @@
         <div id="giscus-wrap"></div>
       </section>` : ''}
     </article>`;
+
+    // Focus mode toggle
+    const focusBtn = $('#focus-btn');
+    const toggleFocus = () => {
+      const on = document.body.classList.toggle('focus-mode');
+      focusBtn.innerHTML = `<i class="fa-solid fa-${on ? 'compress' : 'expand'}"></i> ${on ? t('focus_off') : t('focus_on')}`;
+      window.PacSfx?.click();
+    };
+    focusBtn?.addEventListener('click', toggleFocus);
+    live.push({ destroy: () => document.body.classList.remove('focus-mode') });
+
+    // Font size controls
+    let fSize = curFont;
+    const setFont = (v) => {
+      fSize = Math.max(13, Math.min(22, v));
+      localStorage.setItem('pm_font_size', String(fSize));
+      const pr = $('#prose');
+      if (pr) pr.style.fontSize = `${fSize}px`;
+      const fv = $('#font-val');
+      if (fv) fv.textContent = `${Math.round(fSize)}px`;
+    };
+    $('#font-dec')?.addEventListener('click', () => setFont(fSize - 1));
+    $('#font-inc')?.addEventListener('click', () => setFont(fSize + 1));
+
+    // Bookmark toggle
+    $('#bm-btn')?.addEventListener('click', (e) => {
+      const nowSaved = toggleBookmark(item.slug);
+      const b = e.currentTarget;
+      b.className = `btn btn-sm ${nowSaved ? 'btn-pac' : 'btn-cyan'}`;
+      b.innerHTML = `<i class="fa-${nowSaved ? 'solid' : 'regular'} fa-bookmark"></i> ${nowSaved ? t('saved_post') : t('save_post')}`;
+      window.PacSfx?.click();
+      toast(nowSaved ? t('saved_post') : 'REMOVED FROM SAVED');
+    });
+
+    // Live reactions
+    if (isW && telBase) {
+      const paintReacts = (counts = {}, mine = []) => {
+        const mSet = new Set(mine);
+        $$('.react-btn', app).forEach((b) => {
+          const k = b.dataset.react;
+          b.classList.toggle('on', mSet.has(k));
+          const cntEl = b.querySelector('b');
+          if (cntEl) cntEl.textContent = counts[k] ?? 0;
+        });
+      };
+      fetch(`${telBase}/api/reactions?path=${encodeURIComponent(postPath)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (d?.ok) paintReacts(d.counts, d.mine); })
+        .catch(() => { /* ignore */ });
+      $$('.react-btn', app).forEach((b) => b.addEventListener('click', async () => {
+        b.disabled = true;
+        try {
+          const r = await fetch(`${telBase}/api/reactions`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: postPath, kind: b.dataset.react }),
+          });
+          const d = await r.json().catch(() => ({}));
+          if (d?.ok) {
+            window.PacSfx?.click();
+            paintReacts(d.counts, d.mine);
+          }
+        } catch { /* ignore */ } finally {
+          b.disabled = false;
+        }
+      }));
+    }
 
     $('#copy-post-link')?.addEventListener('click', () => {
       navigator.clipboard.writeText(location.href).then(() => {
@@ -887,8 +1061,28 @@
     });
     $$('a[href^="http"]', root).forEach((a) => { a.target = '_blank'; a.rel = 'noopener'; });
     $$('img', root).forEach((img) => { img.loading = 'lazy'; img.dataset.zoom = 1; });
-    const hl = () => { if (window.hljs) $$('pre code', root).forEach((c) => window.hljs.highlightElement(c)); };
+    const hl = () => { if (window.hljs) $$('pre code', root).forEach((c) => { if (!c.classList.contains('language-mermaid')) window.hljs.highlightElement(c); }); };
     if (window.hljs) hl(); else window.addEventListener('load', hl, { once: true });
+
+    // Lazy Mermaid.js diagram rendering
+    const mBlocks = $$('pre code.language-mermaid', root);
+    if (mBlocks.length) {
+      loadMermaid().then(async (mm) => {
+        for (let i = 0; i < mBlocks.length; i++) {
+          const codeEl = mBlocks[i];
+          const pre = codeEl.closest('pre');
+          const src = codeEl.textContent || '';
+          const wrap = document.createElement('div');
+          wrap.className = 'maze-box mermaid-wrap';
+          wrap.setAttribute('dir', 'ltr');
+          try {
+            const { svg } = await mm.render(`mm-${Date.now()}-${i}`, src);
+            wrap.innerHTML = svg;
+            pre.replaceWith(wrap);
+          } catch { /* leave raw code block on syntax error */ }
+        }
+      }).catch(() => { /* ignore offline */ });
+    }
   }
 
   function buildToc() {
@@ -1137,6 +1331,7 @@
           experience: raw.experience || [],
           certificates: raw.certificates || [],
           hof: raw.hof || [],
+          platforms: raw.platforms || [],
           projects: pubList(raw.projects),
           writeups: pubList(raw.writeups),
         };

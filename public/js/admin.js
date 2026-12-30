@@ -34,15 +34,16 @@
 
   const FIELDS = {
     projects: ['title', 'slug', 'summary', 'content', 'tags', 'image', 'github', 'demo', 'date', 'featured', 'published'],
-    writeups: ['title', 'slug', 'summary', 'content', 'category', 'platform', 'difficulty', 'tags', 'cover', 'date', 'featured', 'published'],
+    writeups: ['title', 'slug', 'summary', 'content', 'category', 'platform', 'difficulty', 'tags', 'cover', 'date', 'series', 'seriesOrder', 'featured', 'published'],
     certificates: ['title', 'issuer', 'date', 'credentialId', 'url', 'image'],
     hof: ['company', 'title', 'cve', 'severity', 'bounty', 'date', 'url', 'logo', 'notes'],
+    platforms: ['name', 'handle', 'rank', 'stats', 'url', 'color', 'icon'],
     socials: ['platform', 'url', 'icon'],
     skills: ['name', 'category', 'level'],
     experience: ['role', 'company', 'period', 'description', 'url'],
   };
   const SLUGGED = new Set(['projects', 'writeups']);
-  const COLLECTIONS = ['projects', 'writeups', 'certificates', 'hof', 'socials', 'skills', 'experience'];
+  const COLLECTIONS = ['projects', 'writeups', 'certificates', 'hof', 'platforms', 'socials', 'skills', 'experience'];
 
   const TABS = [
     { id: 'dashboard', label: 'DASHBOARD', icon: 'fa-solid fa-gauge-high', color: COLORS.pac },
@@ -51,6 +52,7 @@
     { id: 'writeups', label: 'WRITEUPS', icon: 'fa-solid fa-skull-crossbones', color: COLORS.blinky, col: 'writeups' },
     { id: 'projects', label: 'PROJECTS', icon: 'fa-solid fa-code', color: COLORS.pinky, col: 'projects' },
     { id: 'hof', label: 'HALL OF FAME', icon: 'fa-solid fa-shield-halved', color: COLORS.clyde, col: 'hof' },
+    { id: 'platforms', label: 'PLATFORMS', icon: 'fa-solid fa-gamepad', color: '#3dff7a', col: 'platforms' },
     { id: 'certificates', label: 'CERTIFICATES', icon: 'fa-solid fa-award', color: COLORS.inky, col: 'certificates' },
     { id: 'socials', label: 'SOCIALS', icon: 'fa-solid fa-share-nodes', color: COLORS.clyde, col: 'socials' },
     { id: 'skills', label: 'SKILLS', icon: 'fa-solid fa-bolt', color: COLORS.pac, col: 'skills' },
@@ -96,6 +98,7 @@
       if (f === 'tags') v = toTags(v);
       else if (f === 'featured' || f === 'published') v = Boolean(v);
       else if (f === 'level') v = Math.max(0, Math.min(100, Number(v) || 0));
+      else if (f === 'seriesOrder') v = Math.max(0, parseInt(v, 10) || 0);
       else v = typeof v === 'string' ? v : String(v ?? '');
       out[f] = v;
     }
@@ -484,6 +487,7 @@
             <button type="button" class="md-tool" data-ins="bold" title="Bold">B</button>
             <button type="button" class="md-tool" data-ins="h2" title="Heading">H2</button>
             <button type="button" class="md-tool" data-ins="code" title="Code block">{ }</button>
+            <button type="button" class="md-tool" data-ins="mermaid" title="Mermaid Diagram"><i class="fa-solid fa-diagram-project"></i></button>
             <button type="button" class="md-tool" data-ins="link" title="Link"><i class="fa-solid fa-link"></i></button>
             <input type="file" class="hidden-file" data-md-file accept="image/*">
             <button type="button" class="md-tool" data-ins="img" title="Upload & insert image"><i class="fa-solid fa-image"></i> IMG</button>
@@ -547,6 +551,7 @@
           if (k === 'bold') insertAtCursor('**', '**', 'text');
           else if (k === 'h2') insertAtCursor('\n## ', '\n', 'Heading');
           else if (k === 'code') insertAtCursor('\n```bash\n', '\n```\n', 'command');
+          else if (k === 'mermaid') insertAtCursor('\n```mermaid\nflowchart LR\n  A[Recon] --> B[Exploit]\n  B --> C[Report]\n', '\n```\n', '');
           else if (k === 'link') insertAtCursor('[', '](https://)', 'link text');
           else if (k === 'img') fileInp.click();
         });
@@ -632,6 +637,7 @@
     if (TAB === 'projects') return renderCollection(panel, 'projects');
     if (TAB === 'certificates') return renderCollection(panel, 'certificates');
     if (TAB === 'hof') return renderCollection(panel, 'hof');
+    if (TAB === 'platforms') return renderCollection(panel, 'platforms');
     if (TAB === 'socials') return renderCollection(panel, 'socials');
     if (TAB === 'skills') return renderCollection(panel, 'skills');
     if (TAB === 'experience') return renderCollection(panel, 'experience');
@@ -936,6 +942,7 @@
     projects: { title: 'PROJECTS', singular: 'PROJECT', color: COLORS.pinky, desc: 'Showcase your tools, scripts and security projects.' },
     certificates: { title: 'CERTIFICATES', singular: 'CERTIFICATE', color: COLORS.inky, desc: 'Manage your certifications and upload certificate images or PDFs.' },
     hof: { title: 'HALL OF FAME', singular: 'ENTRY', color: COLORS.clyde, desc: 'Bug Bounty Hall of Fame recognitions, CVEs and responsible disclosures.' },
+    platforms: { title: 'SECURITY PLATFORMS', singular: 'PLATFORM', color: '#3dff7a', desc: 'Your HackerOne, Bugcrowd, TryHackMe, HackTheBox and CTF profiles.' },
     socials: { title: 'SOCIAL LINKS', singular: 'SOCIAL LINK', color: COLORS.clyde, desc: 'Links shown in the hero, contact box and footer.' },
     skills: { title: 'SKILLS', singular: 'SKILL', color: COLORS.pac, desc: 'Power-up bars displayed on your About page.' },
     experience: { title: 'EXPERIENCE', singular: 'EXPERIENCE', color: COLORS.inky, desc: 'High-score timeline displayed on your About page.' },
@@ -968,6 +975,11 @@
       lead = item.logo ? `<img class="item-thumb" src="${esc(item.logo)}" alt="">` : `<div class="item-icon-box">${ghostSVG(COLORS.clyde, 22)}</div>`;
       title = `${item.company || 'Program'} — ${item.title || 'Finding'}`;
       meta = `${item.severity ? `<span class="pill pill-draft">${esc(item.severity)}</span>` : ''}${item.cve ? `<span class="pill pill-cat">${esc(item.cve)}</span>` : ''}${item.bounty ? `<span>${esc(item.bounty)}</span>` : ''}${item.date ? `<span>· ${esc(item.date)}</span>` : ''}`;
+    } else if (col === 'platforms') {
+      const cls = /^[a-z0-9 -]+$/i.test(item.icon || '') ? item.icon : 'fa-solid fa-shield-halved';
+      lead = `<div class="item-icon-box" style="color:${/^#[0-9a-f]{3,8}$/i.test(item.color || '') ? item.color : COLORS.inky}"><i class="${cls}"></i></div>`;
+      title = `${item.name || 'Platform'}${item.handle ? ' · ' + item.handle : ''}`;
+      meta = `${item.rank ? `<span class="pill pill-pub">${esc(item.rank)}</span>` : ''}${item.stats ? `<span>${esc(item.stats)}</span>` : ''}`;
     } else if (col === 'socials') {
       const cls = /^[a-z0-9 -]+$/i.test(item.icon || '') ? item.icon : 'fa-solid fa-link';
       lead = `<div class="item-icon-box"><i class="${cls}"></i></div>`;
@@ -1069,6 +1081,8 @@
         </div>
         <div class="field"><label>PLATFORM</label><input type="text" name="platform" value="${esc(item.platform)}" placeholder="HackerOne, HackTheBox, Notes..."></div>
         <div class="field"><label>TAGS (COMMA SEPARATED)</label><input type="text" name="tags" value="${esc((item.tags || []).join(', '))}" placeholder="xss, recon, dfir"></div>
+        <div class="field"><label>SERIES NAME (OPTIONAL)</label><input type="text" name="series" value="${esc(item.series || '')}" placeholder="Memory Forensics 101"></div>
+        <div class="field"><label>SERIES PART #</label><input type="number" name="seriesOrder" min="0" value="${Number(item.seriesOrder) || 0}"></div>
         <div class="field span-2"><label>SUMMARY</label><textarea name="summary" rows="2" placeholder="Short description shown on the card...">${esc(item.summary)}</textarea></div>
         <div class="span-2">${uploadField({ name: 'cover', label: 'COVER IMAGE', value: item.cover || '', accept: 'image/*' })}</div>
         <div class="field span-2"><div class="check-row">
@@ -1120,6 +1134,17 @@
         <div class="field"><label>ADVISORY / REPORT URL</label><input type="url" name="url" value="${esc(item.url)}" placeholder="https://..."></div>
         <div class="span-2">${uploadField({ name: 'logo', label: 'COMPANY LOGO (OPTIONAL)', value: item.logo || '', accept: 'image/*' })}</div>
         <div class="field span-2"><label>NOTES</label><textarea name="notes" rows="3" dir="auto" placeholder="Short summary of impact or acknowledgement...">${esc(item.notes)}</textarea></div>
+      </div>`;
+    }
+    if (col === 'platforms') {
+      return `<div class="form-grid">
+        <div class="field"><label>PLATFORM NAME</label><input type="text" name="name" value="${esc(item.name)}" required placeholder="HackerOne"></div>
+        <div class="field"><label>HANDLE / USERNAME</label><input type="text" name="handle" value="${esc(item.handle)}" placeholder="@yut3ev"></div>
+        <div class="field"><label>RANK / BADGE</label><input type="text" name="rank" value="${esc(item.rank)}" placeholder="Top 1%, Hacker, Bug Hunter..."></div>
+        <div class="field"><label>ACCENT COLOR (HEX)</label><input type="text" name="color" value="${esc(item.color || '#00ffff')}" placeholder="#3dff7a"></div>
+        <div class="field span-2"><label>STATS / HIGHLIGHTS</label><input type="text" name="stats" value="${esc(item.stats)}" placeholder="Signal 4.2 · 12 Reports · 5 Badges"></div>
+        <div class="field"><label>PROFILE URL</label><input type="url" name="url" value="${esc(item.url)}" required placeholder="https://..."></div>
+        <div class="field"><label>ICON CLASS</label><input type="text" name="icon" value="${esc(item.icon || 'fa-solid fa-shield-halved')}" placeholder="fa-solid fa-bug"></div>
       </div>`;
     }
     if (col === 'socials') {
@@ -1613,6 +1638,22 @@
                 ? `<button type="button" class="btn btn-sm btn-cyan" data-unblock="${esc(x.ip)}">UNBLOCK</button>`
                 : `<button type="button" class="btn btn-sm btn-red" data-block="${esc(x.ip)}">BLOCK</button>`}</td>
             </tr>`).join('') : '<tr><td colspan="8" style="color:var(--dim)">No visits recorded yet.</td></tr>'}
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="maze-box panel-card">
+        <h2><i class="fa-solid fa-heart"></i> TOP WRITEUP REACTIONS</h2>
+        <div class="adm-table-wrap"><table class="adm-table">
+          <thead><tr><th>PATH</th><th>👍</th><th>🔥</th><th>👻</th><th>TOTAL</th></tr></thead>
+          <tbody>
+            ${(stats.topReactions || []).length ? stats.topReactions.map((rx) => `<tr>
+              <td><code>${esc(rx.path)}</code></td>
+              <td>${rx.likes || 0}</td>
+              <td>${rx.fires || 0}</td>
+              <td>${rx.ghosts || 0}</td>
+              <td><b>${rx.total || 0}</b></td>
+            </tr>`).join('') : '<tr><td colspan="5" style="color:var(--dim)">No reactions yet.</td></tr>'}
           </tbody>
         </table></div>
       </div>
