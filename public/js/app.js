@@ -328,13 +328,26 @@
 
   function experienceBlock() {
     if (!SITE.experience.length) return '';
-    return `<div class="maze-box hs-table reveal"><h3>— HIGH SCORES —</h3>
-      ${SITE.experience.map((e, i) => `<div class="hs-row">
-        <div class="hs-rank">${['1ST', '2ND', '3RD'][i] || (i + 1) + 'TH'}</div>
-        <div class="hs-period">${esc(e.period)}</div>
-        <div><div class="hs-role">${esc(e.role)} ${e.company ? `· ${e.url ? `<a href="${safeUrl(e.url)}" target="_blank" rel="noopener">${esc(e.company)}</a>` : esc(e.company)}` : ''}</div>
-        ${e.description ? `<div class="hs-desc">${esc(e.description)}</div>` : ''}</div>
-      </div>`).join('')}</div>`;
+    const cols = [COLORS.pac, COLORS.inky, COLORS.pinky, COLORS.clyde];
+    return `<div class="maze-box hs-table reveal">
+      <div class="hs-head">
+        <h3>— HIGH SCORES —</h3>
+        <span class="hs-count">${SITE.experience.length} ${SITE.experience.length === 1 ? 'ENTRY' : 'ENTRIES'}</span>
+      </div>
+      <div class="hs-list">
+        ${SITE.experience.map((e, i) => `
+          <div class="hs-row" style="--rc:${cols[i % 4]}">
+            <div class="hs-rank">${['1ST', '2ND', '3RD'][i] || (i + 1) + 'TH'}</div>
+            <div class="hs-main">
+              <div class="hs-top">
+                <div class="hs-role">${esc(e.role)} ${e.company ? `<span class="hs-co">${e.url ? `<a href="${safeUrl(e.url)}" target="_blank" rel="noopener">${esc(e.company)}</a>` : esc(e.company)}</span>` : ''}</div>
+                ${e.period ? `<span class="hs-period">${esc(e.period)}</span>` : ''}
+              </div>
+              ${e.description ? `<div class="hs-desc">${esc(e.description)}</div>` : ''}
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`;
   }
 
   function contactBlock() {

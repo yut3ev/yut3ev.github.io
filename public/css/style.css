@@ -570,15 +570,112 @@ html[dir="rtl"] .skill:hover { transform: translateX(-3px); }
 }
 
 /* high-score table (experience) */
-.hs-table { padding: 26px; }
-.hs-table h3 { text-align: center; font-family: var(--pixel); font-weight: 400; font-size: 13px; color: var(--blinky); margin: 0 0 22px; }
-.hs-row { display: grid; grid-template-columns: 60px 180px 1fr; gap: 18px; padding: 14px 0; border-bottom: 2px dotted rgba(255, 184, 174, .2); }
-.hs-row:last-child { border: 0; }
-.hs-rank { font-family: var(--pixel); font-size: 11px; color: var(--pac); padding-top: 4px; }
-.hs-row:nth-child(3n+2) .hs-rank { color: var(--inky); } .hs-row:nth-child(3n+3) .hs-rank { color: var(--pinky); }
-.hs-period { font-family: var(--vt); font-size: 20px; color: var(--dim); }
-.hs-role { font-weight: 700; color: #fff; } .hs-role a { color: var(--pac); }
-.hs-desc { color: var(--dim); font-size: 13.5px; white-space: pre-line; margin-top: 4px; }
+.hs-table {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 24px;
+  background: radial-gradient(circle at 92% 8%, rgba(255, 0, 0, .08), var(--panel) 58%);
+}
+.hs-table::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--blinky), var(--pac), var(--inky));
+  opacity: .9;
+}
+.hs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1.5px dotted rgba(255, 184, 174, .22);
+}
+.hs-table h3 { font-family: var(--pixel); font-weight: 400; font-size: 11px; color: var(--blinky); margin: 0; }
+.hs-count {
+  font-family: var(--pixel);
+  font-size: 7px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--inky);
+  background: rgba(0, 255, 255, .08);
+  border: 1.5px solid rgba(0, 255, 255, .35);
+  white-space: nowrap;
+}
+.hs-list { display: flex; flex-direction: column; gap: 12px; }
+.hs-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 15px 16px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .025);
+  border: 1.5px solid rgba(33, 33, 222, .32);
+  transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+.hs-row:hover {
+  border-color: color-mix(in srgb, var(--rc, var(--pac)) 65%, var(--wall));
+  background: color-mix(in srgb, var(--rc, var(--pac)) 6%, rgba(255, 255, 255, .03));
+  transform: translateX(3px);
+}
+html[dir="rtl"] .hs-row:hover { transform: translateX(-3px); }
+.hs-rank {
+  min-width: 52px;
+  height: 34px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-family: var(--pixel);
+  font-size: 9px;
+  color: var(--rc, var(--pac));
+  background: color-mix(in srgb, var(--rc, var(--pac)) 12%, #040418);
+  border: 1.5px solid color-mix(in srgb, var(--rc, var(--pac)) 55%, var(--wall));
+}
+.hs-main { min-width: 0; flex: 1; }
+.hs-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+.hs-role {
+  font-weight: 700;
+  font-size: 15.5px;
+  color: #fff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.hs-co {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--inky);
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(0, 255, 255, .08);
+  border: 1px solid rgba(0, 255, 255, .28);
+}
+.hs-co a { color: inherit; }
+.hs-period {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--dim);
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgba(33, 33, 222, .16);
+  border: 1px solid rgba(33, 33, 222, .38);
+  white-space: nowrap;
+}
+.hs-desc { color: var(--dim); font-size: 13px; line-height: 1.65; white-space: pre-line; margin-top: 8px; }
 
 /* certificates: bonus items */
 .cert { text-align: start; padding: 22px; gap: 12px; align-items: stretch; }
@@ -732,8 +829,7 @@ html[dir="rtl"] .skill:hover { transform: translateX(-3px); }
   .hud-top { font-size: 7.5px; } .hud-cell { min-width: 70px; }
   .brand { font-size: 9.5px; }
   .grid, .skills-grid { grid-template-columns: 1fr; }
-  .hs-row { grid-template-columns: 44px 1fr; } .hs-period { grid-column: 2; }
-  .hs-row > div:last-child { grid-column: 1 / -1; }
+  .hs-row { flex-direction: column; gap: 10px; }
   .post-head { padding: 22px; }
   .post-nav { grid-template-columns: 1fr; } .post-nav .next { grid-column: 1; }
   .score-box b { font-size: 18px; }
@@ -1768,10 +1864,40 @@ html[data-theme="light"] .cc-tag {
   background: #eef2ff;
   border-color: #2b44d8;
 }
+html[data-theme="light"] .hs-table {
+  background: radial-gradient(circle at 92% 8%, rgba(193, 18, 31, .06), #ffffff 62%);
+}
+html[data-theme="light"] .hs-head { border-bottom-color: rgba(43, 68, 216, .22); }
 html[data-theme="light"] .hs-table h3 { color: #c1121f; }
-html[data-theme="light"] .hs-row { border-bottom-color: rgba(43, 68, 216, .22); }
-html[data-theme="light"] .hs-rank { color: #1d35d4; }
-html[data-theme="light"] .hs-role a { color: #1d35d4; text-decoration: underline; text-decoration-style: dashed; }
+html[data-theme="light"] .hs-count {
+  color: #006da8;
+  background: rgba(0, 109, 168, .08);
+  border-color: rgba(0, 109, 168, .35);
+}
+html[data-theme="light"] .hs-row {
+  background: #f8faff;
+  border-color: rgba(43, 68, 216, .22);
+}
+html[data-theme="light"] .hs-row:hover {
+  background: #eef2ff;
+  border-color: #2b44d8;
+}
+html[data-theme="light"] .hs-rank {
+  color: #0f1b5c;
+  background: #eef2ff;
+  border-color: #2b44d8;
+}
+html[data-theme="light"] .hs-co {
+  color: #006da8;
+  background: rgba(0, 109, 168, .08);
+  border-color: rgba(0, 109, 168, .3);
+}
+html[data-theme="light"] .hs-period {
+  color: #334155;
+  background: #eef2ff;
+  border-color: #cbd5f5;
+}
+html[data-theme="light"] .hs-role a { color: inherit; text-decoration: underline; text-decoration-style: dashed; }
 html[data-theme="light"] .chip { color: #0f1b5c; background: #ffffff; border: 2.5px solid #2b44d8; }
 html[data-theme="light"] .chip.on { background: #ffe600; color: #0f172a; border-color: #0f1b5c; }
 html[data-theme="light"] .search { background: #ffffff; border: 2.5px solid #2b44d8; }
