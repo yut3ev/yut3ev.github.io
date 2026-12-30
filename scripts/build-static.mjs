@@ -217,11 +217,14 @@ const assetVer = crypto
   .createHash('sha256')
   .update(fs.readFileSync(path.join(PUBLIC_DIR, 'css', 'style.css')))
   .update(fs.readFileSync(path.join(PUBLIC_DIR, 'js', 'app.js')))
+  .update(fs.readFileSync(DATA_FILE))
   .digest('hex')
   .slice(0, 8);
 const tpl = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8')
   .replace(/href="\/css\/style\.css"/g, `href="/css/style.css?v=${assetVer}"`)
-  .replace(/src="(\/js\/[^"]+\.js)"/g, `src="$1?v=${assetVer}"`);
+  .replace(/href="\/data\/site\.json"/g, `href="/data/site.json?v=${assetVer}"`)
+  .replace(/src="(\/js\/[^"]+\.js)"/g, `src="$1?v=${assetVer}"`)
+  .replace('</head>', `  <meta name="asset-ver" content="${assetVer}">\n</head>`);
 const s = data.settings || {};
 const baseUrl = String(s.siteUrl || 'https://yut3ev.github.io').replace(/\/+$/, '');
 const siteHost = baseUrl.replace(/^https?:\/\//i, '');

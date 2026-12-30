@@ -1448,7 +1448,8 @@
     }
     if (!loadedLocal) {
       try {
-        const raw = await getJSON('/data/site.json');
+        const av = $('meta[name="asset-ver"]')?.content;
+        const raw = await getJSON(av ? `/data/site.json?v=${av}` : '/data/site.json');
         RAW_DATA = raw;
         STATIC_MODE = true;
         const pubList = (arr) => (arr || [])
