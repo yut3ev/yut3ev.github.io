@@ -12,7 +12,7 @@
   const I18N = {
     en: {
       nav_home: 'HOME', nav_about: 'ABOUT', nav_writeups: 'WRITEUPS', nav_projects: 'PROJECTS',
-      nav_hof: 'HOF', nav_certs: 'CERTS', nav_play: 'PLAY',
+      nav_hof: 'HOF', nav_certs: 'CERTS', nav_cv: 'CV', nav_play: 'PLAY',
       p1_ready: 'PLAYER 1 · READY!', press_start: '▶ PRESS START', insert_coin: 'INSERT COIN',
       cv: 'CV', char_select: '— CHARACTER SELECT —', player: 'PLAYER', cls: 'CLASS',
       region: 'REGION', writeups: 'WRITEUPS', bonus_items: 'BONUS ITEMS',
@@ -37,10 +37,15 @@
       related: 'RELATED WRITEUPS', comments: 'COMMENTS',
       game_over: 'GAME OVER', eaten_msg: 'THIS PAGE WAS EATEN BY A GHOST',
       continue_q: 'CONTINUE?', continue_btn: '▶ CONTINUE', map: '— MAP —',
+      cv_title: 'INTERACTIVE CV', cv_sub: 'Auto-synced with /admin — ready to print or save as an ATS-friendly A4 PDF.',
+      print_pdf: 'DOWNLOAD / PRINT PDF', ats_mode: 'ATS WHITE', arcade_mode: 'ARCADE DARK',
+      static_pdf: 'UPLOADED PDF', cv_summary: 'SUMMARY', cv_exp: 'EXPERIENCE',
+      cv_skills: 'SKILLS & TOOLS', cv_hof: 'HALL OF FAME & CVES', cv_projects: 'PROJECTS',
+      cv_certs: 'CERTIFICATES', cv_writeups: 'SELECTED WRITEUPS', cv_sections: 'SECTIONS',
     },
     ar: {
       nav_home: 'الرئيسية', nav_about: 'عني', nav_writeups: 'المقالات', nav_projects: 'المشاريع',
-      nav_hof: 'لوحة الشرف', nav_certs: 'الشهادات', nav_play: 'العب',
+      nav_hof: 'لوحة الشرف', nav_certs: 'الشهادات', nav_cv: 'الـ CV', nav_play: 'العب',
       p1_ready: 'اللاعب 1 · جاهز!', press_start: '▶ ابدأ التصفح', insert_coin: 'تواصل معي',
       cv: 'السيرة الذاتية', char_select: '— بيانات اللاعب —', player: 'الاسم', cls: 'التخصص',
       region: 'الموقع', writeups: 'المقالات', bonus_items: 'الشهادات',
@@ -65,6 +70,11 @@
       related: 'مقالات مشابهة', comments: 'التعليقات',
       game_over: 'انتهت اللعبة', eaten_msg: 'الصفحة دي غير موجودة',
       continue_q: 'العودة للرئيسية؟', continue_btn: '▶ الرئيسية', map: '— الفهرس —',
+      cv_title: 'السيرة الذاتية', cv_sub: 'تتحدث تلقائياً من لوحة الأدمن وجاهزة للطباعة أو الحفظ كـ PDF بمقاس A4.',
+      print_pdf: 'تحميل / طباعة PDF', ats_mode: 'نسخة بيضاء ATS', arcade_mode: 'ثيم الأركيد',
+      static_pdf: 'نسخة PDF مرفوعة', cv_summary: 'نبذة', cv_exp: 'الخبرات',
+      cv_skills: 'المهارات والأدوات', cv_hof: 'لوحة الشرف والثغرات', cv_projects: 'المشاريع',
+      cv_certs: 'الشهادات', cv_writeups: 'أبرز المقالات والرايتبس', cv_sections: 'الأقسام',
     },
   };
   const t = (k) => (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k;
@@ -268,7 +278,7 @@
           <div class="hero-cta">
             <a class="btn btn-pac" href="/writeups" id="hero-start">${t('press_start')}</a>
             <a class="btn btn-cyan" href="#contact">${t('insert_coin')}</a>
-            ${s.resume ? `<a class="btn btn-pink" href="${esc(s.resume)}" target="_blank" rel="noopener"><i class="fa-solid fa-file-arrow-down"></i> ${t('cv')}</a>` : ''}
+            <a class="btn btn-pink" href="/cv"><i class="fa-solid fa-file-lines"></i> ${t('cv')}</a>
           </div>
           <div class="socials">${socialLinks()}</div>
         </div>
@@ -321,7 +331,7 @@
       <div class="about-grid">
         <div class="maze-box about-text prose reveal ${rtl ? 'rtl' : ''}" ${rtl ? 'dir="rtl"' : ''}>${SITE.aboutHtml}
           <div class="post-links">
-            ${s.resume ? `<a class="btn btn-pac" href="${esc(s.resume)}" target="_blank" rel="noopener"><i class="fa-solid fa-file-arrow-down"></i> ${t('download_cv')}</a>` : ''}
+            <a class="btn btn-pac" href="/cv"><i class="fa-solid fa-file-lines"></i> ${t('download_cv')}</a>
             ${s.email ? `<a class="btn btn-cyan" href="mailto:${esc(s.email)}"><i class="fa-solid fa-envelope"></i> ${t('email_me')}</a>` : ''}
           </div>
         </div>
@@ -412,6 +422,166 @@
     <section class="section container" style="padding-top:30px">
       ${SITE.certificates.length ? `<div class="grid">${SITE.certificates.map(certCard).join('')}</div>` : emptyMsg(t('no_certs'))}
     </section>`;
+  }
+
+  function viewCv() {
+    const s = SITE.settings || {};
+    const siteUrl = String(s.siteUrl || location.origin).replace(/\/+$/, '');
+    const roles = (s.roles && s.roles.length ? s.roles : [s.title]).filter(Boolean);
+    const skillGroups = {};
+    for (const sk of (SITE.skills || [])) (skillGroups[sk.category || 'Skills'] ||= []).push(sk);
+    const exp = SITE.experience || [];
+    const hof = [...(SITE.hof || [])].sort(byDate);
+    const projects = [...(SITE.projects || [])].sort(byDate).slice(0, 6);
+    const certs = [...(SITE.certificates || [])].sort(byDate);
+    const writeups = [...(SITE.writeups || [])].sort(byDate).slice(0, 4);
+    const summaryHtml = String(SITE.aboutHtml || '').replace(/<p>\s*<em>Edit this text[^<]*<\/em>\s*<\/p>/gi, '');
+    const summaryRtl = isArabic(s.about || '');
+
+    document.title = `CV — ${s.siteName || 'yutaev'} (${s.name || ''})`;
+    const secs = [
+      ['summary', t('cv_summary'), Boolean(summaryHtml)],
+      ['exp', t('cv_exp'), exp.length > 0],
+      ['skills', t('cv_skills'), Object.keys(skillGroups).length > 0],
+      ['hof', t('cv_hof'), hof.length > 0],
+      ['projects', t('cv_projects'), projects.length > 0],
+      ['certs', t('cv_certs'), certs.length > 0],
+      ['writeups', t('cv_writeups'), writeups.length > 0],
+    ];
+
+    app.innerHTML = `
+    <section class="container page-head no-print">
+      <h1><i class="fa-solid fa-file-lines" style="color:var(--pac)"></i> ${t('cv_title')}</h1>
+      <p>${t('cv_sub')}</p>
+    </section>
+
+    <section class="container cv-wrap">
+      <div class="maze-box cv-toolbar no-print">
+        <div class="cv-toolbar-btns">
+          <button type="button" class="btn btn-pac btn-sm" id="cv-print"><i class="fa-solid fa-print"></i> ${t('print_pdf')}</button>
+          <button type="button" class="btn btn-cyan btn-sm" id="cv-theme"><i class="fa-solid fa-circle-half-stroke"></i> ${t('ats_mode')}</button>
+          ${s.resume ? `<a class="btn btn-pink btn-sm" href="${safeUrl(s.resume)}" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i> ${t('static_pdf')}</a>` : ''}
+        </div>
+        <div class="cv-toggles">
+          <span class="cv-tog-lbl">${t('cv_sections')}:</span>
+          ${secs.filter((x) => x[2]).map(([k, label]) => `<label><input type="checkbox" data-cv-sec="${k}" checked> ${esc(label)}</label>`).join('')}
+        </div>
+      </div>
+
+      <article id="cv-sheet" class="maze-box cv-sheet">
+        <header class="cv-header">
+          ${s.avatar ? `<img class="cv-avatar" src="${safeUrl(s.avatar)}" alt="${esc(s.name)}">` : ''}
+          <div class="cv-id">
+            <h1>${esc(s.name || 'Muhamed Ashraf')}</h1>
+            <p class="cv-roles">${esc(roles.join(' · '))}</p>
+            <div class="cv-contact">
+              ${s.location ? `<span><i class="fa-solid fa-location-dot"></i> ${esc(s.location)}</span>` : ''}
+              ${s.email ? `<a href="mailto:${esc(s.email)}"><i class="fa-solid fa-envelope"></i> ${esc(s.email)}</a>` : ''}
+              <a href="${safeUrl(siteUrl)}" target="_blank" rel="noopener"><i class="fa-solid fa-globe"></i> ${esc(siteUrl.replace(/^https?:\/\//, ''))}</a>
+              ${(SITE.socials || []).slice(0, 5).map((so) => `<a href="${safeUrl(so.url)}" target="_blank" rel="noopener"><i class="${iconCls(so.icon)}"></i> ${esc(so.platform)}</a>`).join('')}
+            </div>
+          </div>
+        </header>
+
+        ${summaryHtml ? `<section class="cv-sec" data-sec="summary">
+          <h2 class="cv-sec-head">${t('cv_summary')}</h2>
+          <div class="cv-summary ${summaryRtl ? 'rtl' : ''}" ${summaryRtl ? 'dir="rtl"' : ''}>${summaryHtml}</div>
+        </section>` : ''}
+
+        ${exp.length ? `<section class="cv-sec" data-sec="exp">
+          <h2 class="cv-sec-head">${t('cv_exp')}</h2>
+          ${exp.map((e) => `<div class="cv-item">
+            <div class="cv-item-top">
+              <b>${esc(e.role)}${e.company ? ` — <span>${e.url ? `<a href="${safeUrl(e.url)}" target="_blank" rel="noopener">${esc(e.company)}</a>` : esc(e.company)}</span>` : ''}</b>
+              <em class="cv-date">${esc(e.period)}</em>
+            </div>
+            ${e.description ? `<p>${esc(e.description)}</p>` : ''}
+          </div>`).join('')}
+        </section>` : ''}
+
+        ${Object.keys(skillGroups).length ? `<section class="cv-sec" data-sec="skills">
+          <h2 class="cv-sec-head">${t('cv_skills')}</h2>
+          <div class="cv-skills-cols">
+            ${Object.entries(skillGroups).map(([cat, list]) => `<div class="cv-skill-cat">
+              <h3>${esc(cat)}</h3>
+              <div class="cv-skill-pills">
+                ${list.map((sk) => `<span class="cv-pill">${esc(sk.name)}${sk.level ? ` <small>${Number(sk.level)}%</small>` : ''}</span>`).join('')}
+              </div>
+            </div>`).join('')}
+          </div>
+        </section>` : ''}
+
+        ${hof.length ? `<section class="cv-sec" data-sec="hof">
+          <h2 class="cv-sec-head">${t('cv_hof')}</h2>
+          ${hof.map((h) => `<div class="cv-item">
+            <div class="cv-item-top">
+              <b>${esc(h.company)} — ${esc(h.title)}</b>
+              <em class="cv-date">${[h.severity, h.cve, h.bounty, fmtDate(h.date)].filter(Boolean).map(esc).join(' · ')}</em>
+            </div>
+            ${h.notes ? `<p>${esc(h.notes)}</p>` : ''}
+          </div>`).join('')}
+        </section>` : ''}
+
+        ${projects.length ? `<section class="cv-sec" data-sec="projects">
+          <h2 class="cv-sec-head">${t('cv_projects')}</h2>
+          ${projects.map((p) => `<div class="cv-item">
+            <div class="cv-item-top">
+              <b>${esc(p.title)}${p.github ? ` — <a href="${safeUrl(p.github)}" target="_blank" rel="noopener">${esc(p.github.replace(/^https?:\/\/(www\.)?/, ''))}</a>` : ''}</b>
+              <em class="cv-date">${fmtDate(p.date)}</em>
+            </div>
+            ${p.summary ? `<p>${esc(p.summary)}</p>` : ''}
+            ${(p.tags || []).length ? `<div class="cv-inline-tags">${p.tags.slice(0, 6).map((tg) => esc(tg)).join(' · ')}</div>` : ''}
+          </div>`).join('')}
+        </section>` : ''}
+
+        ${certs.length ? `<section class="cv-sec" data-sec="certs">
+          <h2 class="cv-sec-head">${t('cv_certs')}</h2>
+          <div class="cv-cert-grid">
+            ${certs.map((c) => `<div class="cv-item cv-cert-item">
+              <b>${esc(c.title)}</b>
+              <div class="cv-cert-sub">${esc(c.issuer || '')}${c.date ? ` · ${fmtDate(c.date)}` : ''}${c.credentialId ? ` · ID: ${esc(c.credentialId)}` : ''}</div>
+            </div>`).join('')}
+          </div>
+        </section>` : ''}
+
+        ${writeups.length ? `<section class="cv-sec" data-sec="writeups">
+          <h2 class="cv-sec-head">${t('cv_writeups')}</h2>
+          ${writeups.map((w) => `<div class="cv-item">
+            <div class="cv-item-top">
+              <b><a href="${safeUrl(`${siteUrl}/writeups/${encodeURIComponent(w.slug)}`)}" target="_blank" rel="noopener">${esc(w.title)}</a></b>
+              <em class="cv-date">${[w.category, w.platform, fmtDate(w.date)].filter(Boolean).map(esc).join(' · ')}</em>
+            </div>
+          </div>`).join('')}
+        </section>` : ''}
+
+        <footer class="cv-foot">
+          ${esc(s.name || '')} · ${esc(siteUrl)}
+        </footer>
+      </article>
+    </section>`;
+
+    const sheet = $('#cv-sheet');
+    const themeBtn = $('#cv-theme');
+    let light = localStorage.getItem('pm_cv_light') === '1';
+    const applyTheme = () => {
+      sheet.classList.toggle('cv-light', light);
+      themeBtn.innerHTML = `<i class="fa-solid fa-circle-half-stroke"></i> ${light ? t('arcade_mode') : t('ats_mode')}`;
+    };
+    applyTheme();
+    themeBtn.addEventListener('click', () => {
+      light = !light;
+      localStorage.setItem('pm_cv_light', light ? '1' : '0');
+      window.PacSfx?.click();
+      applyTheme();
+    });
+    $('#cv-print').addEventListener('click', () => {
+      window.PacSfx?.click();
+      window.print();
+    });
+    $$('[data-cv-sec]', app).forEach((chk) => chk.addEventListener('change', () => {
+      const sec = sheet.querySelector(`[data-sec="${chk.dataset.cvSec}"]`);
+      if (sec) sec.hidden = !chk.checked;
+    }));
   }
 
   function getRelatedWriteups(current) {
@@ -747,6 +917,7 @@
     [/^\/projects\/([^/]+)\/?$/, (s) => viewPost('projects', s)],
     [/^\/hof\/?$/, viewHof],
     [/^\/certificates\/?$/, viewCerts],
+    [/^\/cv\/?$/, viewCv],
     [/^\/play\/?$/, viewPlay],
   ];
 

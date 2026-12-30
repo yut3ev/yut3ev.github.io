@@ -86,6 +86,7 @@ const sections = [
   ['projects', `Projects — ${brand}`, `Security tools and projects by ${s.name || brand}.`, '0.8'],
   ['hof', `Hall of Fame — ${brand}`, `Hall of Fame recognitions, CVEs and responsible disclosures by ${s.name || brand}.`, '0.8'],
   ['certificates', `Certificates — ${brand}`, `Certifications earned by ${s.name || brand}.`, '0.7'],
+  ['cv', `CV — ${brand}`, `Interactive resume & CV for ${s.name || brand}.`, '0.85'],
   ['play', `Arcade Mode — ${brand}`, `Play mini Pac-Man on ${brand}.`, '0.5'],
 ];
 for (const [route, title, desc, priority] of sections) {
