@@ -78,7 +78,8 @@
   const pad = (n, l = 6) => String(n).padStart(l, '0');
   const byDate = (a, b) => String(b.date || '').localeCompare(String(a.date || ''));
   const calcReadTime = (md) => Math.max(1, Math.round(String(md || '').split(/\s+/).filter(Boolean).length / 200));
-  const parseMd = (md) => (window.marked ? window.marked.parse(String(md || ''), { gfm: true }) : `<pre>${esc(md || '')}</pre>`);
+  const sanitizeHtml = (html) => (window.DOMPurify ? window.DOMPurify.sanitize(String(html || ''), { USE_PROFILES: { html: true } }) : String(html || ''));
+  const parseMd = (md) => sanitizeHtml(window.marked ? window.marked.parse(String(md || ''), { gfm: true }) : `<pre>${esc(md || '')}</pre>`);
   const isArabic = (s) => {
     const str = String(s || '');
     const ar = (str.match(/[\u0600-\u06FF]/g) || []).length;
@@ -459,7 +460,10 @@
       const brief = (x) => (x ? { title: x.title, slug: x.slug } : null);
       item = { ...it, html: parseMd(it.content), readTime: calcReadTime(it.content), newer: brief(list[idx - 1]), older: brief(list[idx + 1]) };
     } else {
-      try { item = await getJSON(`/api/${kind}/${encodeURIComponent(slugParam)}`); } catch (e) { return view404(); }
+      try {
+        item = await getJSON(`/api/${kind}/${encodeURIComponent(slugParam)}`);
+        if (item?.html) item.html = sanitizeHtml(item.html);
+      } catch (e) { return view404(); }
     }
     const isW = kind === 'writeups';
     if (isW) window.PacAch?.unlock('first_blood');
@@ -835,6 +839,7 @@
       const ct = r.headers.get('content-type') || '';
       if (r.ok && ct.includes('application/json')) {
         SITE = await r.json();
+        if (SITE?.aboutHtml) SITE.aboutHtml = sanitizeHtml(SITE.aboutHtml);
       } else {
         throw new Error('Static host');
       }

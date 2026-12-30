@@ -1,10 +1,12 @@
-// yutaev-telemetry Cloudflare Worker (Free Tier + D1)
+// yutaev-telemetry Cloudflare Worker (Hardened Free Tier + D1)
 // Records Real IP (CF-Connecting-IP), Geo/ASN, Path, Referrer, User-Agent,
-// detects flood/DDoS bursts, and exposes authenticated stats & IP blocklist APIs for /admin.
+// detects flood/DDoS bursts, protects admin API with brute-force lockout, and validates IPs.
 
 const FLOOD_THRESHOLD = 25; // hits per minute from one IP
 const MAX_BLOCKED_LOGS_PER_MIN = 5;
 const MAX_FLOOD_LOGS_PER_MIN = 30;
+const AUTH_MAX_FAILS = 5;
+const AUTH_LOCK_MS = 15 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function corsHeaders(request, env) {
@@ -13,7 +15,7 @@ function corsHeaders(request, env) {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
-  const allowOrigin = allowed.includes(origin) ? origin : allowed[0] || '*';
+  const allowOrigin = allowed.includes(origin) ? origin : allowed[0];
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
@@ -23,14 +25,18 @@ function corsHeaders(request, env) {
   };
 }
 
-function json(data, status, request, env) {
+function json(data, status, request, env, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'no-referrer',
+      'Content-Security-Policy': "default-src 'none'",
       ...corsHeaders(request, env),
+      ...extraHeaders,
     },
   });
 }
@@ -59,6 +65,17 @@ function sanitizeStr(v, max) {
   return String(v ?? '').trim().slice(0, max);
 }
 
+function isValidIp(ip) {
+  const s = String(ip || '').trim();
+  const ipv4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+  const ipv6 = /^[0-9a-fA-F:]{2,45}$/;
+  return ipv4.test(s) || (s.includes(':') && ipv6.test(s));
+}
+
+function clientIp(request) {
+  return request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() || 'unknown';
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -75,7 +92,7 @@ export default {
     // ---- Public visit logger
     if (pathname === '/api/hit' && request.method === 'POST') {
       const now = Date.now();
-      const ip = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() || 'unknown';
+      const ip = clientIp(request);
       const cf = request.cf || {};
       const country = sanitizeStr(cf.country || 'XX', 8);
       const city = sanitizeStr(cf.city || '', 80);
@@ -119,14 +136,33 @@ export default {
       return json({ ok: true }, 200, request, env);
     }
 
-    // ---- Admin endpoints
+    // ---- Admin endpoints (with brute-force lockout)
     if (pathname.startsWith('/api/')) {
+      const now = Date.now();
+      const ip = clientIp(request);
+
+      const failRow = await env.DB.prepare(
+        'SELECT COUNT(*) AS n FROM auth_failures WHERE ip = ? AND ts > ?'
+      ).bind(ip, now - AUTH_LOCK_MS).first();
+      if ((failRow?.n || 0) >= AUTH_MAX_FAILS) {
+        return json(
+          { ok: false, error: 'Too many failed auth attempts. Locked for 15 minutes.' },
+          429,
+          request,
+          env,
+          { 'Retry-After': '900' }
+        );
+      }
+
       if (!(await isAuthorized(request, env))) {
+        await env.DB.prepare('INSERT INTO auth_failures (ip, ts) VALUES (?, ?)').bind(ip, now).run();
         return json({ ok: false, error: 'Unauthorized' }, 401, request, env);
+      }
+      if ((failRow?.n || 0) > 0) {
+        await env.DB.prepare('DELETE FROM auth_failures WHERE ip = ?').bind(ip).run();
       }
 
       if (pathname === '/api/stats' && request.method === 'GET') {
-        const now = Date.now();
         const t1m = now - 60 * 1000;
         const t24 = now - DAY_MS;
         const t7 = now - 7 * DAY_MS;
@@ -208,22 +244,22 @@ export default {
       if (pathname === '/api/block' && request.method === 'POST') {
         let body = {};
         try { body = await request.json(); } catch { body = {}; }
-        const ip = sanitizeStr(body.ip, 64);
+        const targetIp = sanitizeStr(body.ip, 64);
         const reason = sanitizeStr(body.reason || 'Blocked by admin', 200);
-        if (!ip) return json({ ok: false, error: 'IP is required' }, 400, request, env);
+        if (!isValidIp(targetIp)) return json({ ok: false, error: 'Invalid IP address format' }, 400, request, env);
         await env.DB.prepare(
           'INSERT OR REPLACE INTO blocked_ips (ip, reason, created_at) VALUES (?, ?, ?)'
-        ).bind(ip, reason, Date.now()).run();
-        return json({ ok: true, ip }, 200, request, env);
+        ).bind(targetIp, reason, now).run();
+        return json({ ok: true, ip: targetIp }, 200, request, env);
       }
 
       if (pathname === '/api/unblock' && request.method === 'POST') {
         let body = {};
         try { body = await request.json(); } catch { body = {}; }
-        const ip = sanitizeStr(body.ip, 64);
-        if (!ip) return json({ ok: false, error: 'IP is required' }, 400, request, env);
-        await env.DB.prepare('DELETE FROM blocked_ips WHERE ip = ?').bind(ip).run();
-        return json({ ok: true, ip }, 200, request, env);
+        const targetIp = sanitizeStr(body.ip, 64);
+        if (!isValidIp(targetIp)) return json({ ok: false, error: 'Invalid IP address format' }, 400, request, env);
+        await env.DB.prepare('DELETE FROM blocked_ips WHERE ip = ?').bind(targetIp).run();
+        return json({ ok: true, ip: targetIp }, 200, request, env);
       }
 
       if (pathname === '/api/clear' && request.method === 'POST') {
@@ -231,7 +267,7 @@ export default {
         try { body = await request.json(); } catch { body = {}; }
         const days = Number(body.olderThanDays);
         if (Number.isFinite(days) && days > 0) {
-          await env.DB.prepare('DELETE FROM visits WHERE ts < ?').bind(Date.now() - days * DAY_MS).run();
+          await env.DB.prepare('DELETE FROM visits WHERE ts < ?').bind(now - days * DAY_MS).run();
         } else {
           await env.DB.prepare('DELETE FROM visits').run();
         }

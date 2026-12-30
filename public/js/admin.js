@@ -1,9 +1,23 @@
 /* Pac-Man Admin Dashboard — Dual Mode (Local Express API or GitHub Pages Contents API) */
 (function () {
+  // Clickjacking defense (GitHub Pages does not allow X-Frame-Options headers)
+  if (window.top !== window.self) {
+    try { window.top.location = window.self.location; } catch {
+      document.documentElement.innerHTML = '';
+      return;
+    }
+  }
   const { ghostSVG, COLORS } = window.PacSprites;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safeUrl = (u) => {
+    const s = String(u ?? '').trim();
+    if (!s) return '#';
+    if (/^(https?:\/\/|\/)/i.test(s) && !/^\/\//.test(s)) return esc(s);
+    return '#';
+  };
+  const sanitizeHtml = (html) => (window.DOMPurify ? window.DOMPurify.sanitize(String(html || ''), { USE_PROFILES: { html: true } }) : esc(html || ''));
   const fmtBytes = (b) => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(2) + ' MB';
 
   const GH_DATA_PATH = 'public/data/site.json';
@@ -179,7 +193,10 @@
     return data;
   }
   async function ghLoadSite() {
-    await ghReq(`/repos/${GH.repo}`);
+    const repoInfo = await ghReq(`/repos/${GH.repo}`);
+    if (repoInfo?.permissions && repoInfo.permissions.push !== true) {
+      throw new Error('This token does not have write (push) permission on this repository. Grant Contents: Read and write.');
+    }
     const file = await ghReq(`/repos/${GH.repo}/contents/${GH_DATA_PATH}?ref=${encodeURIComponent(GH.branch)}`);
     GH.sha = file.sha;
     const parsed = JSON.parse(fromBase64Utf8(file.content));
@@ -232,7 +249,8 @@
     const body = opts.body && typeof opts.body === 'string' ? JSON.parse(opts.body) : opts.body;
 
     if (url === '/api/admin/preview' && method === 'POST') {
-      return { html: window.marked ? window.marked.parse(String(body?.markdown || ''), { gfm: true }) : `<pre>${esc(body?.markdown || '')}</pre>` };
+      const raw = window.marked ? window.marked.parse(String(body?.markdown || ''), { gfm: true }) : `<pre>${esc(body?.markdown || '')}</pre>`;
+      return { html: sanitizeHtml(raw) };
     }
     if (url === '/api/admin/settings' && method === 'PUT') {
       const allowed = ['siteName', 'name', 'title', 'roles', 'tagline', 'about', 'avatar', 'location', 'email', 'resume', 'available', 'availableText', 'seoDescription', 'footerText', 'siteUrl', 'telemetryUrl', 'giscusEnabled', 'giscusRepo', 'giscusRepoId', 'giscusCategory', 'giscusCategoryId'];
@@ -368,6 +386,7 @@
     $('#pw-warn').hidden = MODE === 'github' || !DATA?.meta?.initialPassword;
     renderNav();
     renderTab();
+    resetIdle();
   }
 
   function openModal(title, html) {
@@ -413,7 +432,7 @@
       </div>
       ${hint ? `<span class="hint">${esc(hint)}</span>` : ''}
       <div class="upload-preview" data-prev-for="${name}">
-        ${isImg ? `<img src="${esc(value)}" alt="">` : isPdf ? `<a href="${esc(value)}" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i> VIEW PDF</a>` : ''}
+        ${isImg ? `<img src="${safeUrl(value)}" alt="">` : isPdf ? `<a href="${safeUrl(value)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-file-pdf"></i> VIEW PDF</a>` : ''}
       </div>
     </div>`;
   }
@@ -427,8 +446,8 @@
       const updatePrev = () => {
         const v = textInp.value.trim();
         if (!v) prev.innerHTML = '';
-        else if (/\.pdf$/i.test(v)) prev.innerHTML = `<a href="${esc(v)}" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i> VIEW PDF</a>`;
-        else if (/^(\/|https?:\/\/)/i.test(v)) prev.innerHTML = `<img src="${esc(v)}" alt="">`;
+        else if (/\.pdf$/i.test(v)) prev.innerHTML = `<a href="${safeUrl(v)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-file-pdf"></i> VIEW PDF</a>`;
+        else if (/^(\/|https?:\/\/)/i.test(v) && !/^\/\//.test(v)) prev.innerHTML = `<img src="${safeUrl(v)}" alt="">`;
         else prev.innerHTML = '';
       };
       textInp.addEventListener('input', updatePrev);
@@ -515,7 +534,7 @@
             prev.innerHTML = '<p style="color:var(--dim)">Rendering preview...</p>';
             try {
               const res = await api('/api/admin/preview', { method: 'POST', body: { markdown: ta.value } });
-              prev.innerHTML = res.html || '<p style="color:var(--dim)"><em>Nothing to preview.</em></p>';
+              prev.innerHTML = sanitizeHtml(res.html) || '<p style="color:var(--dim)"><em>Nothing to preview.</em></p>';
             } catch (err) {
               prev.innerHTML = `<p class="c-red">${esc(err.message)}</p>`;
             }
@@ -752,7 +771,7 @@
             <div class="deploy-title">${esc(run.name || 'Workflow')}</div>
             <div class="deploy-meta">${esc(msg.slice(0, 68))} · ${fmtTs(run.created_at)}</div>
           </div>
-          <a href="${esc(run.html_url)}" target="_blank" rel="noopener" class="pill ${pillCls}">${pillTxt}</a>
+          <a href="${safeUrl(run.html_url)}" target="_blank" rel="noopener noreferrer" class="pill ${pillCls}">${pillTxt}</a>
         </div>`;
       }).join('');
     } catch (err) {
@@ -1443,7 +1462,7 @@
               <input type="password" name="key" placeholder="Saved in local data/telemetry-admin-key.txt" required>
             </div>
             <div class="check-row" style="margin-bottom:16px">
-              <label class="check"><input type="checkbox" name="remember" checked> REMEMBER ON THIS BROWSER</label>
+              <label class="check"><input type="checkbox" name="remember"> REMEMBER ON THIS BROWSER (SESSION ONLY BY DEFAULT)</label>
             </div>
             ${errMsg ? `<p class="form-err">${esc(errMsg)}</p>` : ''}
             <button type="submit" class="btn btn-pac btn-sm"><i class="fa-solid fa-plug"></i> CONNECT &amp; LOAD STATS</button>
@@ -1673,14 +1692,14 @@
       box.innerHTML = `<div class="media-grid">${UPLOADS.map((f) => {
         const isPdf = /\.pdf$/i.test(f.name);
         return `<div class="media-card">
-          <div class="media-thumb">${isPdf ? '<i class="fa-solid fa-file-pdf"></i>' : `<img src="${esc(f.url)}" alt="${esc(f.name)}" loading="lazy">`}</div>
+          <div class="media-thumb">${isPdf ? '<i class="fa-solid fa-file-pdf"></i>' : `<img src="${safeUrl(f.url)}" alt="${esc(f.name)}" loading="lazy">`}</div>
           <div class="media-info">
             <div class="media-name">${esc(f.name)}</div>
             <div class="media-size">${fmtBytes(f.size)}</div>
             <div class="media-actions">
               <button type="button" class="icon-btn" data-copy="${esc(f.url)}" title="Copy URL"><i class="fa-solid fa-link"></i></button>
               <button type="button" class="icon-btn" data-copy="${isPdf ? `[PDF](${esc(f.url)})` : `![](${esc(f.url)})`}" title="Copy Markdown"><i class="fa-brands fa-markdown"></i></button>
-              <a class="icon-btn" href="${esc(f.url)}" target="_blank" rel="noopener" title="Open"><i class="fa-solid fa-up-right-from-square"></i></a>
+              <a class="icon-btn" href="${safeUrl(f.url)}" target="_blank" rel="noopener noreferrer" title="Open"><i class="fa-solid fa-up-right-from-square"></i></a>
               <button type="button" class="icon-btn danger" data-del-file="${esc(f.name)}" title="Delete"><i class="fa-solid fa-trash"></i></button>
             </div>
           </div>
@@ -1766,6 +1785,21 @@
       </div>`}
 
       <div class="maze-box panel-card">
+        <h2><i class="fa-solid fa-shield-halved"></i> ACTIVE SECURITY CONTROLS</h2>
+        <div class="gh-info-box" style="border-color:#3dff7a;background:rgba(61,255,122,.05)">
+          <div>✅ <b>Strict CSP &amp; No-Referrer:</b> Blocks unauthorized scripts, framing &amp; token referrer leaks.</div>
+          <div>✅ <b>DOMPurify + SRI (SHA-384):</b> Sanitizes all Markdown/HTML previews &amp; pins CDN scripts.</div>
+          <div>✅ <b>Clickjacking Guard:</b> Prevents embedding <code>/admin</code> inside iframes.</div>
+          <div>✅ <b>Session-Only Default + 30m Idle Lock:</b> Wipes tokens automatically on tab close or inactivity.</div>
+          <div>✅ <b>Worker Brute-Force Protection:</b> Locks IPs for 15 min after 5 failed Telemetry key attempts.</div>
+          <div>✅ <b>Repo Write Verification:</b> Rejects tokens without push access.</div>
+        </div>
+        <div class="backup-row">
+          <button type="button" id="lock-now-btn" class="btn btn-red btn-sm"><i class="fa-solid fa-lock"></i> LOCK NOW &amp; WIPE TOKENS</button>
+        </div>
+      </div>
+
+      <div class="maze-box panel-card">
         <h2><i class="fa-solid fa-database"></i> DATA BACKUP</h2>
         <p style="color:var(--dim);margin:0 0 18px;font-size:13.5px">Export your profile, writeups, projects, certificates, socials, skills and experience as a JSON backup.</p>
         <div class="backup-row">
@@ -1800,6 +1834,14 @@
         }
       });
     }
+
+    $('#lock-now-btn')?.addEventListener('click', () => {
+      clearGhAuth();
+      clearTelAuth();
+      DATA = null;
+      showLogin();
+      toast('ALL SAVED TOKENS WIPED & LOCKED!');
+    });
 
     $('#export-btn').addEventListener('click', () => {
       if (MODE === 'local') {
@@ -1879,12 +1921,27 @@
   $('#logout-btn').addEventListener('click', async () => {
     if (MODE === 'local') {
       try { await localApi('/api/logout', { method: 'POST' }); } catch { /* ignore */ }
-    } else {
-      clearGhAuth();
     }
+    clearGhAuth();
+    clearTelAuth();
     DATA = null;
     showLogin();
   });
+
+  // 30-minute idle auto-lock
+  let idleTimer = null;
+  const resetIdle = () => {
+    clearTimeout(idleTimer);
+    if (!DATA) return;
+    idleTimer = setTimeout(() => {
+      clearGhAuth();
+      clearTelAuth();
+      DATA = null;
+      showLogin();
+      toast('SESSION LOCKED DUE TO INACTIVITY', true);
+    }, 30 * 60 * 1000);
+  };
+  ['mousemove', 'keydown', 'click', 'touchstart'].forEach((ev) => document.addEventListener(ev, resetIdle, { passive: true }));
 
   $('#adm-nav').addEventListener('click', (e) => {
     const b = e.target.closest('[data-tab]');
