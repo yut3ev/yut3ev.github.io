@@ -89,6 +89,21 @@ export default {
       return json({ ok: true, service: 'yutaev-telemetry' }, 200, request, env);
     }
 
+    // ---- Public post view counts (no PII)
+    if (pathname === '/api/views' && request.method === 'GET') {
+      const rows = await env.DB.prepare(`
+        SELECT RTRIM(path, '/') AS p, COUNT(*) AS views
+        FROM visits
+        WHERE blocked = 0 AND (path LIKE '/writeups/%' OR path LIKE '/projects/%')
+        GROUP BY p
+      `).all();
+      const views = {};
+      for (const r of (rows.results || [])) {
+        if (r.p) views[r.p] = r.views || 0;
+      }
+      return json({ ok: true, views }, 200, request, env, { 'Cache-Control': 'public, max-age=60' });
+    }
+
     // ---- Public visit logger
     if (pathname === '/api/hit' && request.method === 'POST') {
       const now = Date.now();
@@ -102,7 +117,8 @@ export default {
 
       let body = {};
       try { body = await request.json(); } catch { body = {}; }
-      const path = sanitizeStr(body.path || '/', 200) || '/';
+      const rawPath = sanitizeStr(body.path || '/', 200) || '/';
+      const path = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') || '/' : '/';
       const referrer = sanitizeStr(body.referrer || '', 300);
 
       const blockedRow = await env.DB.prepare('SELECT ip FROM blocked_ips WHERE ip = ?').bind(ip).first();

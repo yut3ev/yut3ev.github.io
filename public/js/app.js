@@ -6,7 +6,12 @@
   let SITE = null;
   let RAW_DATA = null;
   let STATIC_MODE = false;
+  let POST_VIEWS = {};
   let LANG = localStorage.getItem('pm_lang') === 'ar' ? 'ar' : 'en';
+  const normPath = (p) => {
+    const s = String(p || '/').trim();
+    return s.length > 1 ? s.replace(/\/+$/, '') || '/' : '/';
+  };
 
   // ------------------------------------------------------------ i18n
   const I18N = {
@@ -47,6 +52,7 @@
       dl_asc: 'DOWNLOAD .ASC', pgp_key_lbl: 'ASCII-ARMORED PUBLIC KEY',
       pgp_empty: 'No PGP public key configured yet. Add your key and fingerprint from /admin → Profile & Texts.',
       pgp_usage: 'IMPORT VIA GPG', sectxt_lbl: 'RFC 9116 · /.WELL-KNOWN/SECURITY.TXT', view_raw: 'VIEW RAW',
+      views_lbl: 'VIEWS',
     },
     ar: {
       nav_home: 'الرئيسية', nav_about: 'عني', nav_writeups: 'المقالات', nav_projects: 'المشاريع',
@@ -85,6 +91,7 @@
       dl_asc: 'تحميل .ASC', pgp_key_lbl: 'المفتاح العام (PGP PUBLIC KEY)',
       pgp_empty: 'لم يتم إضافة مفتاح PGP بعد. أضف المفتاح العام والبصمة من /admin → Profile & Texts.',
       pgp_usage: 'الاستيراد عبر GPG', sectxt_lbl: 'ملف /.WELL-KNOWN/SECURITY.TXT', view_raw: 'عرض الخام',
+      views_lbl: 'مشاهدة',
     },
   };
   const t = (k) => (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k;
@@ -151,7 +158,7 @@
         <h3>${esc(w.title)}</h3>
         <p>${esc(w.summary)}</p>
         ${(w.tags || []).length ? `<div class="tags">${w.tags.slice(0, 5).map((tg) => `<span class="tag">#${esc(tg)}</span>`).join('')}</div>` : ''}
-        <div class="card-foot"><span>${fmtDate(w.date)}</span><span>${w.readTime || 1} ${t('min_read')}</span></div>
+        <div class="card-foot"><span>${fmtDate(w.date)}</span><span class="views-pill" data-views-path="/writeups/${esc(w.slug)}"><i class="fa-regular fa-eye"></i> ${POST_VIEWS[`/writeups/${w.slug}`] ?? 0}</span><span>${w.readTime || 1} ${t('min_read')}</span></div>
       </div>
       <div class="eat-track"><span class="eat-pac pac" style="--s:16px"></span></div>
     </a>`;
@@ -168,7 +175,7 @@
         <h3>${esc(p.title)}</h3>
         <p>${esc(p.summary)}</p>
         ${(p.tags || []).length ? `<div class="tags">${p.tags.slice(0, 6).map((tg) => `<span class="tag">${esc(tg)}</span>`).join('')}</div>` : ''}
-        <div class="card-foot"><span>${fmtDate(p.date)}</span><span>${p.github ? '<i class="fa-brands fa-github"></i> ' : ''}${p.demo ? '<i class="fa-solid fa-arrow-up-right-from-square"></i>' : ''}</span></div>
+        <div class="card-foot"><span>${fmtDate(p.date)}</span><span class="views-pill" data-views-path="/projects/${esc(p.slug)}"><i class="fa-regular fa-eye"></i> ${POST_VIEWS[`/projects/${p.slug}`] ?? 0}</span><span>${p.github ? '<i class="fa-brands fa-github"></i> ' : ''}${p.demo ? '<i class="fa-solid fa-arrow-up-right-from-square"></i>' : ''}</span></div>
       </div>
       <div class="eat-track"><span class="eat-pac pac" style="--s:16px"></span></div>
     </a>`;
@@ -734,6 +741,7 @@
         <div class="post-meta">
           ${item.date ? `<span><i class="fa-regular fa-calendar"></i>${fmtDate(item.date)}</span>` : ''}
           <span><i class="fa-regular fa-clock"></i>${item.readTime} ${t('min_read')}</span>
+          <span data-views-path="/${kind}/${esc(item.slug)}" data-views-label="1"><i class="fa-regular fa-eye"></i> ${POST_VIEWS[`/${kind}/${item.slug}`] ?? 0} ${t('views_lbl')}</span>
           <span><i class="fa-solid fa-user-secret"></i>${esc(SITE.settings.name)}</span>
         </div>
         ${(item.tags || []).length ? `<div class="tags">${item.tags.map((tg) => isW ? `<a class="tag" href="/writeups?tag=${encodeURIComponent(tg)}">#${esc(tg)}</a>` : `<span class="tag">${esc(tg)}</span>`).join('')}</div>` : ''}
@@ -952,23 +960,47 @@
       </div>`;
   }
 
-  // ------------------------------------------------------------ telemetry
+  // ------------------------------------------------------------ telemetry & live views
+  function refreshViewsDom(targetPath = null) {
+    $$('[data-views-path]').forEach((el) => {
+      const p = normPath(el.dataset.viewsPath);
+      if (targetPath && p !== normPath(targetPath)) return;
+      const n = POST_VIEWS[p] ?? 0;
+      el.innerHTML = el.dataset.viewsLabel
+        ? `<i class="fa-regular fa-eye"></i> ${n} ${t('views_lbl')}`
+        : `<i class="fa-regular fa-eye"></i> ${n}`;
+    });
+  }
+  function loadPostViews() {
+    const base = String(SITE?.settings?.telemetryUrl || '').trim().replace(/\/+$/, '');
+    if (!base) return;
+    fetch(`${base}/api/views`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!d?.ok || !d.views) return;
+      POST_VIEWS = d.views;
+      refreshViewsDom();
+    }).catch(() => { /* silent */ });
+  }
+
   let lastHitPath = '';
   let lastHitAt = 0;
   function sendTelemetry(pathname) {
     const base = String(SITE?.settings?.telemetryUrl || '').trim().replace(/\/+$/, '');
     if (!base) return;
+    const cleanP = normPath(pathname);
     const now = Date.now();
-    if (pathname === lastHitPath && now - lastHitAt < 2500) return;
-    lastHitPath = pathname;
+    if (cleanP === lastHitPath && now - lastHitAt < 2500) return;
+    lastHitPath = cleanP;
     lastHitAt = now;
     fetch(`${base}/api/hit`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path: pathname, referrer: document.referrer || '' }),
+      body: JSON.stringify({ path: cleanP, referrer: document.referrer || '' }),
       keepalive: true,
     }).then(async (r) => {
-      if (r.status === 403) {
+      if (r.ok && /^\/(writeups|projects)\//.test(cleanP)) {
+        POST_VIEWS[cleanP] = (POST_VIEWS[cleanP] || 0) + 1;
+        refreshViewsDom(cleanP);
+      } else if (r.status === 403) {
         const j = await r.json().catch(() => ({}));
         if (j.blocked) {
           app.innerHTML = `<section class="container gameover">
@@ -1042,6 +1074,7 @@
     localStorage.setItem('pm_lang', LANG);
     window.PacSfx?.click();
     renderChrome();
+    loadPostViews();
     render();
   });
   $('#ach-btn').addEventListener('click', () => window.PacAch?.openModal());
@@ -1113,6 +1146,7 @@
       }
     }
     renderChrome();
+    loadPostViews();
     render();
   })();
 })();

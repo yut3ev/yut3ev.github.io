@@ -671,3 +671,12 @@ html[dir="rtl"] .ach-pop-text span, html[dir="rtl"] .ach-state { font-family: va
 .pgp-cmd code { color: #3dff7a; }
 .pgp-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .pgp-empty { margin: 0; color: var(--dim); font-size: 14px; }
+
+/* ---------- POST VIEWS PILL ---------- */
+.views-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--inky);
+  direction: ltr;
+}
