@@ -1273,6 +1273,39 @@ html[data-theme="light"] .rb-eaten { background: #edf2ff; }
 html[data-theme="light"] body.focus-mode { background: #fafbfe; }
 html[data-theme="light"] .post-meta i { color: #1d35d4; }
 
+/* CV Page (/cv) in Day Mode */
+html[data-theme="light"] .cv-header { border-bottom-color: #2b44d8; }
+html[data-theme="light"] .cv-avatar { border-color: #2b44d8; }
+html[data-theme="light"] .cv-id h1 { color: #0f1b5c; }
+html[data-theme="light"] .cv-roles { color: #1e293b; }
+html[data-theme="light"] .cv-sec-head { color: #0f1b5c; border-bottom-color: #2b44d8; }
+html[data-theme="light"] .cv-summary blockquote { border-inline-start-color: #2b44d8; color: #334155; }
+html[data-theme="light"] .cv-item-top b,
+html[data-theme="light"] .cv-cert-item b { color: #0f172a; }
+html[data-theme="light"] .cv-pill {
+  background: #eef2ff;
+  border-color: #2b44d8;
+  color: #0f1b5c;
+  font-weight: 600;
+}
+html[data-theme="light"] .cv-pill small { color: #1d35d4; font-weight: 700; }
+html[data-theme="light"] .cv-foot { border-top-color: rgba(43, 68, 216, .35); }
+html[data-theme="light"] .cv-toggles input { accent-color: #2b44d8; }
+
+/* Remaining white / bright-yellow text fixes across pages */
+html[data-theme="light"] .c-yellow { color: #8a5a00 !important; }
+html[data-theme="light"] .btn:not(.btn-pac):not(.btn-cyan):not(.btn-pink):not(.btn-red) { color: #0f1b5c; background: #ffffff; border-color: #2b44d8; }
+html[data-theme="light"] .btn:not(.btn-pac):not(.btn-cyan):not(.btn-pink):not(.btn-red):hover { background: #eef2ff; }
+html[data-theme="light"] .loading { color: #0f1b5c; }
+html[data-theme="light"] .hud-ach { color: #8a5a00; }
+html[data-theme="light"] .hof-company { color: #0f1b5c; }
+html[data-theme="light"] .char-stats li span:last-child { color: #0f172a; }
+html[data-theme="light"] .prose a:hover,
+html[data-theme="light"] .series-list li a:hover { color: #0f1b5c; }
+html[data-theme="light"] .post-nav a:hover { border-color: #0f1b5c; }
+html[data-theme="light"] .gameover p { color: #0f172a; }
+html[data-theme="light"] .gameover .count { color: #1d35d4; }
+
 /* Footer, Toast, Achievements, Play */
 html[data-theme="light"] .footer {
   background: rgba(255, 255, 255, .96);
