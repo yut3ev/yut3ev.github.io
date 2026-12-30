@@ -1,6 +1,7 @@
 // Generates static SEO + GEO ready HTML pages (meta tags, JSON-LD, pre-rendered semantic HTML,
 // auto 1200x630 Pac-Man OG PNG cards), sitemap.xml, rss.xml, llms.txt, llms-full.txt,
 // AI-friendly robots.txt, /.well-known/security.txt, and /pgp-key.asc into _site/
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -212,7 +213,15 @@ fs.writeFileSync(path.join(OUT_DIR, '.nojekyll'), '');
 
 // 2. Load data & template
 const data = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
-const tpl = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
+const assetVer = crypto
+  .createHash('sha256')
+  .update(fs.readFileSync(path.join(PUBLIC_DIR, 'css', 'style.css')))
+  .update(fs.readFileSync(path.join(PUBLIC_DIR, 'js', 'app.js')))
+  .digest('hex')
+  .slice(0, 8);
+const tpl = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8')
+  .replace(/href="\/css\/style\.css"/g, `href="/css/style.css?v=${assetVer}"`)
+  .replace(/src="(\/js\/[^"]+\.js)"/g, `src="$1?v=${assetVer}"`);
 const s = data.settings || {};
 const baseUrl = String(s.siteUrl || 'https://yut3ev.github.io').replace(/\/+$/, '');
 const siteHost = baseUrl.replace(/^https?:\/\//i, '');
