@@ -1,9 +1,13 @@
-// Generates static SEO-ready HTML pages (with Open Graph meta tags & auto 1200x630 Pac-Man OG PNG cards),
-// sitemap.xml, rss.xml, robots.txt, /.well-known/security.txt, and /pgp-key.asc into _site/
+// Generates static SEO + GEO ready HTML pages (meta tags, JSON-LD, pre-rendered semantic HTML,
+// auto 1200x630 Pac-Man OG PNG cards), sitemap.xml, rss.xml, llms.txt, llms-full.txt,
+// AI-friendly robots.txt, /.well-known/security.txt, and /pgp-key.asc into _site/
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { marked } from 'marked';
 import { Resvg } from '@resvg/resvg-js';
+
+marked.setOptions({ gfm: true });
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -24,6 +28,9 @@ const absUrl = (base, p) => {
   if (/^https?:\/\//i.test(p)) return p;
   return base.replace(/\/+$/, '') + '/' + String(p).replace(/^\/+/, '');
 };
+const safeJsonLd = (obj) => JSON.stringify(obj).replace(/</g, '\\u003c');
+const wordCount = (md) => String(md || '').split(/\s+/).filter(Boolean).length;
+const isAbsHttp = (u) => /^https?:\/\//i.test(String(u || '').trim());
 
 const CAT_COLORS = {
   'Bug Bounty': '#ff0000',
@@ -106,7 +113,6 @@ function renderOgPng({ brand, author, siteHost, category, accent, title, summary
     <rect x="22" y="22" width="1156" height="586" rx="22" fill="#030318" fill-opacity="0.92" stroke="#2121de" stroke-width="6"/>
     <rect x="34" y="34" width="1132" height="562" rx="14" fill="none" stroke="#2121de" stroke-width="3"/>
 
-    <!-- Top brand + category pill -->
     <rect x="72" y="68" width="190" height="44" rx="10" fill="#ffe600"/>
     <text x="167" y="99" text-anchor="middle" fill="#000000" font-family="DejaVu Sans Mono, monospace" font-size="24" font-weight="700">${escXml(String(brand).toUpperCase())}</text>
 
@@ -115,12 +121,10 @@ function renderOgPng({ brand, author, siteHost, category, accent, title, summary
 
     <text x="1124" y="97" text-anchor="end" fill="#00ffff" font-family="DejaVu Sans Mono, monospace" font-size="20">${escXml(siteHost)}</text>
 
-    <!-- Title / Summary / Tags -->
     ${titleSvg}
     ${sumSvg}
     ${tagSvg}
 
-    <!-- Arcade Footer Lane -->
     <line x1="60" y1="520" x2="1140" y2="520" stroke="#2121de" stroke-width="3" stroke-dasharray="10,8"/>
     <path fill="#ffe600" d="M108 558 L138 540 A32 32 0 1 0 138 576 Z"/>
     ${dots.join('')}
@@ -138,7 +142,12 @@ function renderOgPng({ brand, author, siteHost, category, accent, title, summary
   return resvg.render().asPng();
 }
 
-function injectMeta(template, { title, desc, url, image = '', type = 'website' }) {
+function injectMeta(template, {
+  title, desc, url, image = '', type = 'website',
+  author = '', siteName = 'yutaev', baseUrl = '',
+  publishedTime = '', section = '', tags = [],
+  keywords = [], jsonLd = null, prerenderHtml = '',
+}) {
   let html = template;
   const t = esc(title);
   const d = esc(desc);
@@ -150,18 +159,42 @@ function injectMeta(template, { title, desc, url, image = '', type = 'website' }
 
   const extra = [
     `<link rel="canonical" href="${esc(url)}">`,
+    `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">`,
+    `<meta property="og:site_name" content="${esc(siteName)}">`,
+    `<meta property="og:locale" content="en_US">`,
+    `<meta property="og:locale:alternate" content="ar_EG">`,
     `<meta property="og:url" content="${esc(url)}">`,
     `<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">`,
     `<meta name="twitter:title" content="${t}">`,
     `<meta name="twitter:description" content="${d}">`,
   ];
+  if (author) extra.push(`<meta name="author" content="${esc(author)}">`);
+  if (baseUrl) extra.push(`<link rel="alternate" type="text/markdown" title="LLMs.txt" href="${esc(baseUrl)}/llms.txt">`);
+  const kw = [...new Set([...(keywords || []), ...(tags || [])].filter(Boolean))];
+  if (kw.length) extra.push(`<meta name="keywords" content="${esc(kw.join(', '))}">`);
   if (image) {
     extra.push(`<meta property="og:image" content="${esc(image)}">`);
     extra.push('<meta property="og:image:width" content="1200">');
     extra.push('<meta property="og:image:height" content="630">');
     extra.push(`<meta name="twitter:image" content="${esc(image)}">`);
   }
+  if (type === 'article') {
+    if (publishedTime) extra.push(`<meta property="article:published_time" content="${esc(publishedTime)}">`);
+    if (author) extra.push(`<meta property="article:author" content="${esc(author)}">`);
+    if (section) extra.push(`<meta property="article:section" content="${esc(section)}">`);
+    for (const tg of (tags || [])) extra.push(`<meta property="article:tag" content="${esc(tg)}">`);
+  }
+  if (jsonLd) {
+    extra.push(`<script type="application/ld+json">${safeJsonLd(jsonLd)}</script>`);
+  }
   html = html.replace('</head>', `  ${extra.join('\n  ')}\n</head>`);
+
+  if (prerenderHtml) {
+    html = html.replace(
+      /<main id="app" class="app">[\s\S]*?<\/main>/,
+      `<main id="app" class="app">${prerenderHtml}</main>`
+    );
+  }
   return html;
 }
 
@@ -185,7 +218,66 @@ const baseUrl = String(s.siteUrl || 'https://yut3ev.github.io').replace(/\/+$/, 
 const siteHost = baseUrl.replace(/^https?:\/\//i, '');
 const brand = s.siteName || 'yutaev';
 const author = s.name || 'Muhamed Ashraf';
+const roles = (s.roles && s.roles.length ? s.roles : [s.title || 'Cyber Security Engineer']).filter(Boolean);
 const defaultDesc = s.seoDescription || s.tagline || `${brand} — ${author}`;
+const writeups = (data.writeups || []).filter((w) => w.published !== false)
+  .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+const projects = (data.projects || []).filter((p) => p.published !== false)
+  .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+const hof = [...(data.hof || [])].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+const certs = [...(data.certificates || [])].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+const skills = data.skills || [];
+const exp = data.experience || [];
+const socials = data.socials || [];
+const platforms = data.platforms || [];
+
+// Shared JSON-LD Person object
+const sameAs = [...new Set([
+  ...socials.map((x) => x.url),
+  ...platforms.map((x) => x.url),
+].filter(isAbsHttp))];
+
+const personNode = {
+  '@type': 'Person',
+  '@id': `${baseUrl}/#person`,
+  name: author,
+  alternateName: [brand, 'yut3ev'],
+  jobTitle: roles[0] || 'Cyber Security Engineer',
+  description: defaultDesc,
+  url: `${baseUrl}/`,
+  ...(s.location ? { address: { '@type': 'PostalAddress', addressCountry: s.location } } : {}),
+  ...(skills.length ? { knowsAbout: skills.map((sk) => sk.name) } : {}),
+  ...(sameAs.length ? { sameAs } : {}),
+  ...(certs.length ? {
+    hasCredential: certs.map((c) => ({
+      '@type': 'EducationalOccupationalCredential',
+      name: c.title,
+      ...(c.issuer ? { recognizedBy: { '@type': 'Organization', name: c.issuer } } : {}),
+      ...(c.url && isAbsHttp(c.url) ? { url: c.url } : {}),
+    })),
+  } : {}),
+};
+
+const websiteNode = {
+  '@type': 'WebSite',
+  '@id': `${baseUrl}/#website`,
+  name: `${brand} — ${author}`,
+  alternateName: brand,
+  url: `${baseUrl}/`,
+  description: defaultDesc,
+  inLanguage: ['en', 'ar'],
+  publisher: { '@id': `${baseUrl}/#person` },
+};
+
+const breadcrumbs = (items) => ({
+  '@type': 'BreadcrumbList',
+  itemListElement: items.map(([name, itemUrl], i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name,
+    item: itemUrl,
+  })),
+});
 
 // Default OG PNG card
 const defaultOgBuf = renderOgPng({
@@ -194,55 +286,93 @@ const defaultOgBuf = renderOgPng({
   siteHost,
   category: s.title || 'CYBER SECURITY',
   accent: '#ffe600',
-  title: `${author}`,
+  title: author,
   summary: s.tagline || defaultDesc,
   tags: ['bug-bounty', 'dfir', 'pentesting'],
 });
 fs.writeFileSync(path.join(OG_DIR, 'default.png'), defaultOgBuf);
 const defaultImg = absUrl(baseUrl, s.avatar || '/og/default.png');
+personNode.image = defaultImg;
 
 // 3. Home, 404 & admin
-fs.writeFileSync(path.join(OUT_DIR, 'index.html'), injectMeta(tpl, {
+const homePre = `<div class="container" style="padding:40px 0">
+  <h1>${esc(author)} — ${esc(brand)}</h1>
+  <p>${esc(roles.join(' · '))}</p>
+  <p>${esc(s.tagline || defaultDesc)}</p>
+  <section>${marked.parse(s.about || '')}</section>
+  <h2>Writeups</h2>
+  <ul>${writeups.map((w) => `<li><a href="/writeups/${encodeURIComponent(w.slug)}/">${esc(w.title)}</a> — ${esc(w.summary || '')}</li>`).join('')}</ul>
+  <h2>Projects</h2>
+  <ul>${projects.map((p) => `<li><a href="/projects/${encodeURIComponent(p.slug)}/">${esc(p.title)}</a> — ${esc(p.summary || '')}</li>`).join('')}</ul>
+  <p><a href="/about/">About</a> · <a href="/hof/">Hall of Fame</a> · <a href="/certificates/">Certificates</a> · <a href="/cv/">CV</a> · <a href="/pgp/">PGP &amp; Security.txt</a></p>
+</div>`;
+
+const homeHtml = injectMeta(tpl, {
   title: `${brand} — ${author}`,
   desc: defaultDesc,
   url: `${baseUrl}/`,
   image: defaultImg,
-}));
-fs.copyFileSync(path.join(OUT_DIR, 'index.html'), path.join(OUT_DIR, '404.html'));
+  author,
+  siteName: brand,
+  baseUrl,
+  keywords: [brand, author, 'Cyber Security', 'Bug Bounty', 'Digital Forensics', 'DFIR', 'Writeups', 'CTF'],
+  jsonLd: { '@context': 'https://schema.org', '@graph': [personNode, websiteNode] },
+  prerenderHtml: homePre,
+});
+fs.writeFileSync(path.join(OUT_DIR, 'index.html'), homeHtml);
+
+// 404 fallback (keeps noindex so soft-404s aren't indexed)
+fs.writeFileSync(path.join(OUT_DIR, '404.html'), tpl);
+
 fs.mkdirSync(path.join(OUT_DIR, 'admin'), { recursive: true });
 fs.copyFileSync(path.join(OUT_DIR, 'admin.html'), path.join(OUT_DIR, 'admin', 'index.html'));
 
-// 4. Static section routes
-const urls = [{ loc: `${baseUrl}/`, lastmod: new Date().toISOString().slice(0, 10), priority: '1.0' }];
+// 4. Static section routes with pre-rendered content & JSON-LD
+const today = new Date().toISOString().slice(0, 10);
+const urls = [{ loc: `${baseUrl}/`, lastmod: today, priority: '1.0' }];
 const sections = [
-  ['about', `About — ${brand}`, s.tagline || defaultDesc, '0.8'],
-  ['writeups', `Writeups — ${brand}`, `Bug bounty reports, CTF walkthroughs and DFIR investigations by ${author}.`, '0.9'],
-  ['projects', `Projects — ${brand}`, `Security tools and projects by ${author}.`, '0.8'],
-  ['hof', `Hall of Fame — ${brand}`, `Hall of Fame recognitions, CVEs and responsible disclosures by ${author}.`, '0.8'],
-  ['certificates', `Certificates — ${brand}`, `Certifications earned by ${author}.`, '0.7'],
-  ['cv', `CV — ${brand}`, `Interactive resume & CV for ${author}.`, '0.85'],
-  ['pgp', `PGP & Security — ${brand}`, `PGP Public Key and RFC 9116 security.txt for ${author}.`, '0.6'],
-  ['play', `Arcade Mode — ${brand}`, `Play mini Pac-Man on ${brand}.`, '0.5'],
+  ['about', `About — ${brand}`, s.tagline || defaultDesc, '0.8', 'ProfilePage',
+    `<div class="container"><h1>About ${esc(author)}</h1>${marked.parse(s.about || '')}<h2>Skills</h2><ul>${skills.map((sk) => `<li>${esc(sk.name)} (${esc(sk.category)})</li>`).join('')}</ul><h2>Experience</h2><ul>${exp.map((e) => `<li>${esc(e.role)} — ${esc(e.company)} (${esc(e.period)})</li>`).join('')}</ul></div>`],
+  ['writeups', `Writeups — ${brand}`, `Bug bounty reports, CTF walkthroughs and DFIR investigations by ${author}.`, '0.9', 'CollectionPage',
+    `<div class="container"><h1>Writeups</h1><ul>${writeups.map((w) => `<li><a href="/writeups/${encodeURIComponent(w.slug)}/">${esc(w.title)}</a> (${esc(w.category || 'Writeup')}) — ${esc(w.summary || '')}</li>`).join('')}</ul></div>`],
+  ['projects', `Projects — ${brand}`, `Security tools and projects by ${author}.`, '0.8', 'CollectionPage',
+    `<div class="container"><h1>Projects</h1><ul>${projects.map((p) => `<li><a href="/projects/${encodeURIComponent(p.slug)}/">${esc(p.title)}</a> — ${esc(p.summary || '')}</li>`).join('')}</ul></div>`],
+  ['hof', `Hall of Fame — ${brand}`, `Hall of Fame recognitions, CVEs and responsible disclosures by ${author}.`, '0.8', 'CollectionPage',
+    `<div class="container"><h1>Hall of Fame &amp; CVEs</h1><ul>${hof.map((h) => `<li>${esc(h.company)} — ${esc(h.title)} ${h.cve ? `(${esc(h.cve)})` : ''} [${esc(h.severity || '')}]</li>`).join('')}</ul></div>`],
+  ['certificates', `Certificates — ${brand}`, `Certifications earned by ${author}.`, '0.7', 'CollectionPage',
+    `<div class="container"><h1>Certificates</h1><ul>${certs.map((c) => `<li>${esc(c.title)} — ${esc(c.issuer || '')} (${esc(c.date || '')})</li>`).join('')}</ul></div>`],
+  ['cv', `CV — ${brand}`, `Interactive resume & CV for ${author}.`, '0.85', 'ProfilePage',
+    `<div class="container"><h1>${esc(author)} — Curriculum Vitae</h1><p>${esc(roles.join(' · '))}</p>${marked.parse(s.about || '')}</div>`],
+  ['pgp', `PGP & Security — ${brand}`, `PGP Public Key and RFC 9116 security.txt for ${author}.`, '0.6', 'WebPage',
+    `<div class="container"><h1>PGP Public Key &amp; security.txt</h1><p>Fingerprint: ${esc(s.pgpFingerprint || 'Not configured yet')}</p><p><a href="/.well-known/security.txt">security.txt</a> · <a href="/pgp-key.asc">pgp-key.asc</a></p></div>`],
+  ['play', `Arcade Mode — ${brand}`, `Play mini Pac-Man on ${brand}.`, '0.5', 'WebPage',
+    `<div class="container"><h1>Arcade Mode — Play Pac-Man</h1><p>Mini Pac-Man game on ${esc(brand)}.</p></div>`],
 ];
-for (const [route, title, desc, priority] of sections) {
+
+for (const [route, title, desc, priority, schemaType, pre] of sections) {
   const url = `${baseUrl}/${route}/`;
-  writePage(route, injectMeta(tpl, { title, desc, url, image: defaultImg }));
-  urls.push({ loc: url, lastmod: new Date().toISOString().slice(0, 10), priority });
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': schemaType, name: title, description: desc, url, isPartOf: { '@id': `${baseUrl}/#website` }, about: { '@id': `${baseUrl}/#person` } },
+      breadcrumbs([[brand, `${baseUrl}/`], [title.split(' — ')[0], url]]),
+    ],
+  };
+  writePage(route, injectMeta(tpl, {
+    title, desc, url, image: defaultImg, author, siteName: brand, baseUrl, jsonLd: ld, prerenderHtml: pre,
+  }));
+  urls.push({ loc: url, lastmod: today, priority });
 }
 
-// 5. Writeups (auto OG PNG card when no custom cover)
+// 5. Writeups (auto OG PNG card + TechArticle JSON-LD + pre-rendered HTML)
 let ogCount = 1;
-const writeups = (data.writeups || []).filter((w) => w.published !== false)
-  .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 for (const w of writeups) {
   const url = `${baseUrl}/writeups/${encodeURIComponent(w.slug)}/`;
   let img = absUrl(baseUrl, w.cover || '');
   if (!img) {
     const fileName = `writeups-${w.slug.replace(/[^a-zA-Z0-9_-]/g, '-')}.png`;
     fs.writeFileSync(path.join(OG_DIR, fileName), renderOgPng({
-      brand,
-      author,
-      siteHost,
+      brand, author, siteHost,
       category: w.category || 'WRITEUP',
       accent: CAT_COLORS[w.category] || '#ffe600',
       title: w.title,
@@ -252,28 +382,51 @@ for (const w of writeups) {
     img = `${baseUrl}/og/${fileName}`;
     ogCount++;
   }
+  const isoDate = w.date ? (w.date.length === 10 ? `${w.date}T00:00:00Z` : w.date) : '';
+  const bodyHtml = marked.parse(w.content || '');
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'TechArticle',
+        headline: w.title,
+        description: w.summary || defaultDesc,
+        url,
+        mainEntityOfPage: url,
+        image: [img],
+        ...(isoDate ? { datePublished: isoDate, dateModified: isoDate } : {}),
+        ...(w.category ? { articleSection: w.category } : {}),
+        ...((w.tags || []).length ? { keywords: w.tags.join(', ') } : {}),
+        wordCount: wordCount(w.content),
+        author: { '@type': 'Person', name: author, url: `${baseUrl}/` },
+        publisher: { '@type': 'Person', name: author, url: `${baseUrl}/` },
+      },
+      breadcrumbs([[brand, `${baseUrl}/`], ['Writeups', `${baseUrl}/writeups/`], [w.title, url]]),
+    ],
+  };
+  const pre = `<article class="container"><h1>${esc(w.title)}</h1><p>${esc(w.summary || '')}</p><p>${esc(w.category || '')} · ${esc(w.date || '')}</p><div class="prose">${bodyHtml}</div></article>`;
   writePage(path.join('writeups', w.slug), injectMeta(tpl, {
     title: `${w.title} — ${brand}`,
     desc: w.summary || defaultDesc,
-    url,
-    image: img,
-    type: 'article',
+    url, image: img, type: 'article',
+    author, siteName: brand, baseUrl,
+    publishedTime: isoDate,
+    section: w.category || '',
+    tags: w.tags || [],
+    jsonLd: ld,
+    prerenderHtml: pre,
   }));
-  urls.push({ loc: url, lastmod: (w.date || '').slice(0, 10) || new Date().toISOString().slice(0, 10), priority: '0.85' });
+  urls.push({ loc: url, lastmod: (w.date || '').slice(0, 10) || today, priority: '0.85' });
 }
 
-// 6. Projects (auto OG PNG card when no custom image)
-const projects = (data.projects || []).filter((p) => p.published !== false)
-  .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+// 6. Projects (auto OG PNG card + SoftwareSourceCode JSON-LD + pre-rendered HTML)
 for (const p of projects) {
   const url = `${baseUrl}/projects/${encodeURIComponent(p.slug)}/`;
   let img = absUrl(baseUrl, p.image || '');
   if (!img) {
     const fileName = `projects-${p.slug.replace(/[^a-zA-Z0-9_-]/g, '-')}.png`;
     fs.writeFileSync(path.join(OG_DIR, fileName), renderOgPng({
-      brand,
-      author,
-      siteHost,
+      brand, author, siteHost,
       category: 'PROJECT',
       accent: CAT_COLORS.PROJECT,
       title: p.title,
@@ -283,14 +436,38 @@ for (const p of projects) {
     img = `${baseUrl}/og/${fileName}`;
     ogCount++;
   }
+  const isoDate = p.date ? (p.date.length === 10 ? `${p.date}T00:00:00Z` : p.date) : '';
+  const bodyHtml = marked.parse(p.content || '');
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'SoftwareSourceCode',
+        name: p.title,
+        description: p.summary || defaultDesc,
+        url,
+        image: [img],
+        ...(p.github && isAbsHttp(p.github) ? { codeRepository: p.github } : {}),
+        ...(isoDate ? { datePublished: isoDate } : {}),
+        ...((p.tags || []).length ? { keywords: p.tags.join(', ') } : {}),
+        author: { '@type': 'Person', name: author, url: `${baseUrl}/` },
+      },
+      breadcrumbs([[brand, `${baseUrl}/`], ['Projects', `${baseUrl}/projects/`], [p.title, url]]),
+    ],
+  };
+  const pre = `<article class="container"><h1>${esc(p.title)}</h1><p>${esc(p.summary || '')}</p><div class="prose">${bodyHtml}</div></article>`;
   writePage(path.join('projects', p.slug), injectMeta(tpl, {
     title: `${p.title} — ${brand}`,
     desc: p.summary || defaultDesc,
-    url,
-    image: img,
-    type: 'article',
+    url, image: img, type: 'article',
+    author, siteName: brand, baseUrl,
+    publishedTime: isoDate,
+    section: 'Project',
+    tags: p.tags || [],
+    jsonLd: ld,
+    prerenderHtml: pre,
   }));
-  urls.push({ loc: url, lastmod: (p.date || '').slice(0, 10) || new Date().toISOString().slice(0, 10), priority: '0.8' });
+  urls.push({ loc: url, lastmod: (p.date || '').slice(0, 10) || today, priority: '0.8' });
 }
 
 // 7. sitemap.xml
@@ -333,16 +510,124 @@ ${rssItems}
 `;
 fs.writeFileSync(path.join(OUT_DIR, 'rss.xml'), rss);
 
-// 9. robots.txt
+// 9. GEO: llms.txt & llms-full.txt (for AI search engines & LLMs)
+const llmsTxt = [
+  `# ${brand} — ${author}`,
+  '',
+  `> ${s.tagline || defaultDesc}`,
+  '',
+  `- **Name:** ${author}`,
+  `- **Brand / Handle:** ${brand} (yut3ev)`,
+  `- **Roles:** ${roles.join(', ')}`,
+  s.location ? `- **Location:** ${s.location}` : null,
+  `- **Website:** ${baseUrl}/`,
+  `- **CV / Resume:** ${baseUrl}/cv/`,
+  `- **PGP & security.txt:** ${baseUrl}/pgp/ | ${baseUrl}/.well-known/security.txt`,
+  `- **RSS Feed:** ${baseUrl}/rss.xml`,
+  `- **Sitemap:** ${baseUrl}/sitemap.xml`,
+  `- **Full Corpus:** ${baseUrl}/llms-full.txt`,
+  '',
+  '## Writeups',
+  ...writeups.map((w) => `- [${w.title}](${baseUrl}/writeups/${encodeURIComponent(w.slug)}/): ${w.summary || ''} (${w.category || 'Writeup'}${w.date ? `, ${w.date}` : ''})`),
+  '',
+  '## Projects',
+  ...projects.map((p) => `- [${p.title}](${baseUrl}/projects/${encodeURIComponent(p.slug)}/): ${p.summary || ''}${p.github ? ` — ${p.github}` : ''}`),
+  '',
+  '## Hall of Fame & CVEs',
+  ...hof.map((h) => `- ${h.company}: ${h.title}${h.cve ? ` (${h.cve})` : ''}${h.severity ? ` [${h.severity}]` : ''}${h.bounty ? ` — ${h.bounty}` : ''}`),
+  '',
+  '## Certificates',
+  ...certs.map((c) => `- ${c.title} — ${c.issuer || ''}${c.date ? ` (${c.date})` : ''}`),
+  '',
+  '## Skills',
+  ...skills.map((sk) => `- ${sk.name} (${sk.category || 'Skill'}: ${sk.level}%)`),
+  '',
+  '## Security Platforms',
+  ...platforms.map((pl) => `- [${pl.name}](${pl.url}): ${pl.handle || ''} ${pl.rank ? `(${pl.rank})` : ''}`),
+  '',
+  '## Social Profiles',
+  ...socials.map((so) => `- [${so.platform}](${so.url})`),
+].filter((l) => l !== null).join('\n') + '\n';
+fs.writeFileSync(path.join(OUT_DIR, 'llms.txt'), llmsTxt);
+
+const llmsFull = [
+  llmsTxt,
+  '---',
+  '',
+  '# About',
+  '',
+  s.about || '',
+  '',
+  '# Experience',
+  '',
+  ...exp.map((e) => `## ${e.role}${e.company ? ` — ${e.company}` : ''} (${e.period || ''})\n${e.description || ''}\n`),
+  '---',
+  '',
+  '# Full Writeups',
+  '',
+  ...writeups.map((w) => [
+    `## ${w.title}`,
+    `- URL: ${baseUrl}/writeups/${encodeURIComponent(w.slug)}/`,
+    `- Category: ${w.category || 'Writeup'} | Date: ${w.date || 'N/A'} | Tags: ${(w.tags || []).join(', ')}`,
+    '',
+    w.content || '',
+    '',
+  ].join('\n')),
+  '---',
+  '',
+  '# Full Projects',
+  '',
+  ...projects.map((p) => [
+    `## ${p.title}`,
+    `- URL: ${baseUrl}/projects/${encodeURIComponent(p.slug)}/`,
+    p.github ? `- GitHub: ${p.github}` : null,
+    `- Tags: ${(p.tags || []).join(', ')}`,
+    '',
+    p.content || p.summary || '',
+    '',
+  ].filter((l) => l !== null).join('\n')),
+].join('\n');
+fs.writeFileSync(path.join(OUT_DIR, 'llms-full.txt'), llmsFull);
+
+// 10. AI-friendly robots.txt
 const robots = `User-agent: *
 Allow: /
 Disallow: /admin
 
+User-agent: GPTBot
+Allow: /
+Disallow: /admin
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /admin
+
 Sitemap: ${baseUrl}/sitemap.xml
+# LLMs-Txt: ${baseUrl}/llms.txt
 `;
 fs.writeFileSync(path.join(OUT_DIR, 'robots.txt'), robots);
 
-// 10. RFC 9116 /.well-known/security.txt & /pgp-key.asc
+// 11. RFC 9116 /.well-known/security.txt & /pgp-key.asc
 const wkDir = path.join(OUT_DIR, '.well-known');
 fs.mkdirSync(wkDir, { recursive: true });
 const secContact = s.email ? `mailto:${s.email}` : `${baseUrl}/#contact`;
@@ -361,4 +646,4 @@ const pgpKey = String(s.pgpPublicKey || '').trim()
   || '# PGP public key not configured yet.\n# Add your ASCII-armored key from /admin -> Profile & Texts.\n';
 fs.writeFileSync(path.join(OUT_DIR, 'pgp-key.asc'), pgpKey + '\n');
 
-console.log(`Built _site: ${urls.length} URLs, ${ogCount} OG PNG cards, ${writeups.length} writeups in rss.xml, ${projects.length} projects.`);
+console.log(`Built _site (SEO+GEO): ${urls.length} URLs, ${ogCount} OG PNG cards, llms.txt & llms-full.txt (${llmsFull.length}B), ${writeups.length} writeups in rss.xml.`);
