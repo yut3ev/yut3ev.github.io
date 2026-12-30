@@ -8,11 +8,41 @@
       this.ctx = canvas.getContext('2d');
       this.colors = [COLORS.blinky, COLORS.pinky, COLORS.inky, COLORS.clyde];
       this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      this.onResize = () => this.fit();
-      window.addEventListener('resize', this.onResize);
+      this.visible = true;
+      this.raf = 0;
+      this.onResize = () => {
+        if ((this.c.clientWidth || 0) === this.w) return;
+        this.fit();
+      };
+      this.onVis = () => this.syncLoop();
+      window.addEventListener('resize', this.onResize, { passive: true });
+      document.addEventListener('visibilitychange', this.onVis);
       this.fit();
       this.last = performance.now();
-      if (this.reduced) { this.pac.x = this.w / 2; this.draw(); } else this.raf = requestAnimationFrame((t) => this.loop(t));
+      if (this.reduced) {
+        this.pac.x = this.w / 2;
+        this.draw();
+      } else {
+        if ('IntersectionObserver' in window) {
+          this.io = new IntersectionObserver((entries) => {
+            this.visible = !!entries[0]?.isIntersecting;
+            this.syncLoop();
+          }, { threshold: 0 });
+          this.io.observe(this.c);
+        }
+        this.syncLoop();
+      }
+    }
+    syncLoop() {
+      if (this.reduced) return;
+      const shouldRun = this.visible && !document.hidden;
+      if (shouldRun && !this.raf) {
+        this.last = performance.now();
+        this.raf = requestAnimationFrame((t) => this.loop(t));
+      } else if (!shouldRun && this.raf) {
+        cancelAnimationFrame(this.raf);
+        this.raf = 0;
+      }
     }
     fit() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -30,6 +60,7 @@
       this.pellet = this.w - 34; this.pelletOn = true;
     }
     loop(now) {
+      if (!this.visible || document.hidden) { this.raf = 0; return; }
       const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
       this.update(dt); this.draw();
       this.raf = requestAnimationFrame((t) => this.loop(t));
@@ -97,7 +128,13 @@
         ctx.closePath(); ctx.stroke();
       }
     }
-    destroy() { cancelAnimationFrame(this.raf); window.removeEventListener('resize', this.onResize); }
+    destroy() {
+      if (this.raf) cancelAnimationFrame(this.raf);
+      this.raf = 0;
+      this.io?.disconnect();
+      window.removeEventListener('resize', this.onResize);
+      document.removeEventListener('visibilitychange', this.onVis);
+    }
   }
 
   g.Intermission = Intermission;

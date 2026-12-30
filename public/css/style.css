@@ -1378,6 +1378,7 @@ html[dir="rtl"] .plat-card:hover .plat-go { transform: translateX(-3px); }
   border: 1.5px dashed rgba(255, 230, 0, .45);
   box-shadow: 0 0 22px rgba(33, 33, 222, .22);
   animation: cc-spin 24s linear infinite;
+  will-change: transform;
 }
 @keyframes cc-spin { to { transform: rotate(360deg); } }
 
@@ -1575,7 +1576,7 @@ html[data-theme="light"] body {
     radial-gradient(circle, rgba(43, 68, 216, .09) 1.4px, transparent 1.9px),
     linear-gradient(180deg, #f8faff 0%, #edf2ff 100%);
   background-size: 32px 32px, 100% 100%;
-  background-attachment: fixed;
+  background-attachment: scroll;
   color: var(--text);
 }
 html[data-theme="light"] body::after { display: none; }
@@ -2150,6 +2151,11 @@ body {
 /* Mobile Phones (<= 600px) */
 @media (max-width: 600px) {
   .container { width: min(1180px, 94vw); }
+  .hud { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(0, 0, 0, .97); }
+  html[data-theme="light"] .hud { background: rgba(255, 255, 255, .98); }
+  .plat-head { flex-wrap: wrap; }
+  .hs-top { flex-direction: column; align-items: flex-start; }
+  .status { font-size: 12px; line-height: 2; }
   .hud-top {
     font-size: 7px;
     gap: 6px;
