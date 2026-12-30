@@ -978,24 +978,94 @@ body.focus-mode { background-image: none; background: #050510; }
 .react-btn.on { border-color: var(--pac); background: rgba(255, 230, 0, .14); box-shadow: 0 0 14px rgba(255, 230, 0, .3); }
 .react-btn.on b { color: var(--pac); }
 
-.plat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+.plat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .plat-card {
-  display: flex; align-items: center; gap: 16px; padding: 20px;
-  color: var(--text); transition: transform .2s, box-shadow .2s, border-color .2s;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  color: var(--text);
+  background: radial-gradient(circle at 92% 10%, color-mix(in srgb, var(--accent, var(--pac)) 14%, transparent), var(--panel) 62%);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
 }
-.plat-card:hover { transform: translateY(-4px); border-color: var(--accent, var(--pac)); box-shadow: 0 0 22px color-mix(in srgb, var(--accent, var(--pac)) 40%, transparent); }
+.plat-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--accent, var(--pac));
+  opacity: .9;
+}
+.plat-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent, var(--pac));
+  box-shadow: 0 0 24px color-mix(in srgb, var(--accent, var(--pac)) 35%, transparent);
+}
+.plat-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.plat-id {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
 .plat-ico {
-  width: 52px; height: 52px; border-radius: 12px; flex: none;
-  display: grid; place-items: center; font-size: 24px;
-  border: 3px solid var(--accent, var(--pac)); color: var(--accent, var(--pac));
-  background: #040418;
+  width: 46px;
+  height: 46px;
+  border-radius: 11px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: 21px;
+  border: 2px solid color-mix(in srgb, var(--accent, var(--pac)) 65%, var(--wall));
+  color: var(--accent, var(--pac));
+  background: color-mix(in srgb, var(--accent, var(--pac)) 12%, #040418);
+  transition: transform .2s ease;
 }
-.plat-info { min-width: 0; flex: 1; }
-.plat-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.plat-top b { color: #fff; font-size: 16px; }
-.plat-rank { font-family: var(--pixel); font-size: 7px; padding: 4px 7px; border-radius: 5px; border: 1.5px solid var(--accent, var(--pac)); color: var(--accent, var(--pac)); }
-.plat-handle { font-family: var(--vt); font-size: 19px; color: var(--inky); margin-top: 2px; }
-.plat-stats { font-size: 12.5px; color: var(--dim); margin-top: 3px; }
+.plat-card:hover .plat-ico { transform: scale(1.07); }
+.plat-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.plat-titles b { color: #fff; font-size: 16px; line-height: 1.25; }
+.plat-handle { font-family: var(--vt); font-size: 18px; color: var(--inky); line-height: 1.1; }
+.plat-rank {
+  font-family: var(--pixel);
+  font-size: 7px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1.5px solid color-mix(in srgb, var(--accent, var(--pac)) 65%, transparent);
+  background: color-mix(in srgb, var(--accent, var(--pac)) 10%, #040418);
+  color: var(--accent, var(--pac));
+  white-space: nowrap;
+  flex: none;
+}
+.plat-stats { margin: 0; font-size: 13px; line-height: 1.6; color: var(--dim); flex: 1; }
+.plat-foot {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1.5px dotted rgba(255, 184, 174, .2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--pixel);
+  font-size: 7px;
+  color: var(--dim);
+}
+.plat-go { color: var(--accent, var(--pac)); transition: transform .2s ease; }
+.plat-card:hover .plat-go { transform: translateX(3px); }
+html[dir="rtl"] .plat-card:hover .plat-go { transform: translateX(-3px); }
 
 /* =====================================================================
    UPGRADED CHARACTER SELECT / PLAYER CARD (.char-card)
@@ -1567,8 +1637,28 @@ html[data-theme="light"] .series-list li.cur span { color: #1d35d4; }
 html[data-theme="light"] .react-btn { background: #ffffff; color: #0f172a; border-color: #2b44d8; }
 html[data-theme="light"] .react-btn.on { background: rgba(255, 230, 0, .35); border-color: #0f1b5c; }
 html[data-theme="light"] .react-btn b { color: #1d35d4; }
+html[data-theme="light"] .plat-card {
+  background: radial-gradient(circle at 92% 10%, color-mix(in srgb, var(--accent, #2b44d8) 10%, transparent), #ffffff 65%);
+}
+html[data-theme="light"] .plat-card:hover {
+  border-color: color-mix(in srgb, var(--accent, #2b44d8) 65%, #0f1b5c);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--accent, #2b44d8) 26%, transparent), 0 14px 28px rgba(15, 23, 42, .08);
+}
 html[data-theme="light"] .plat-ico,
 html[data-theme="light"] .hof-logo { background: #f8faff; }
+html[data-theme="light"] .plat-ico {
+  border-color: color-mix(in srgb, var(--accent, #2b44d8) 62%, #0f1b5c);
+  color: color-mix(in srgb, var(--accent, #2b44d8) 62%, #0f1b5c);
+}
+html[data-theme="light"] .plat-titles b { color: #0f1b5c; }
+html[data-theme="light"] .plat-handle { color: #006da8; }
+html[data-theme="light"] .plat-rank {
+  background: #f8faff;
+  border-color: color-mix(in srgb, var(--accent, #2b44d8) 62%, #0f1b5c);
+  color: color-mix(in srgb, var(--accent, #2b44d8) 62%, #0f1b5c);
+}
+html[data-theme="light"] .plat-foot { border-top-color: rgba(43, 68, 216, .22); color: #475569; }
+html[data-theme="light"] .plat-go { color: color-mix(in srgb, var(--accent, #2b44d8) 62%, #0f1b5c); }
 html[data-theme="light"] .comments-box h3 { color: #0f1b5c; }
 html[data-theme="light"] .readbar {
   background: #edf2ff radial-gradient(circle, #c85a00 2.2px, transparent 2.6px) 0 50% / 18px 18px repeat-x;

@@ -202,11 +202,20 @@
         ${list.map((p) => {
           const c = /^#[0-9a-f]{3,8}$/i.test(p.color || '') ? p.color : COLORS.inky;
           return `<a class="maze-box plat-card reveal" href="${safeUrl(p.url)}" target="_blank" rel="noopener" style="--accent:${c}">
-            <div class="plat-ico"><i class="${iconCls(p.icon || 'fa-solid fa-shield-halved')}"></i></div>
-            <div class="plat-info">
-              <div class="plat-top"><b>${esc(p.name)}</b>${p.rank ? `<span class="plat-rank">${esc(p.rank)}</span>` : ''}</div>
-              ${p.handle ? `<div class="plat-handle">${esc(p.handle)}</div>` : ''}
-              ${p.stats ? `<div class="plat-stats">${esc(p.stats)}</div>` : ''}
+            <div class="plat-head">
+              <div class="plat-id">
+                <div class="plat-ico"><i class="${iconCls(p.icon || 'fa-solid fa-shield-halved')}"></i></div>
+                <div class="plat-titles">
+                  <b>${esc(p.name)}</b>
+                  ${p.handle ? `<span class="plat-handle">${esc(p.handle)}</span>` : ''}
+                </div>
+              </div>
+              ${p.rank ? `<span class="plat-rank">${esc(p.rank)}</span>` : ''}
+            </div>
+            ${p.stats ? `<p class="plat-stats">${esc(p.stats)}</p>` : ''}
+            <div class="plat-foot">
+              <span>${esc(p.handle || p.name)}</span>
+              <span class="plat-go" aria-hidden="true">PROFILE ↗</span>
             </div>
           </a>`;
         }).join('')}
