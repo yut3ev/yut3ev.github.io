@@ -364,7 +364,7 @@
 
   function charCard() {
     const s = SITE.settings;
-    const lvlNum = Math.max(10, SITE.writeups.length * 5 + SITE.projects.length * 4 + (SITE.hof || []).length * 6 + SITE.certificates.length * 5);
+    const handle = '@' + String(s.siteName || 'yutaev').trim().toUpperCase();
     const topSkills = [...(SITE.skills || [])]
       .sort((a, b) => (Number(b.level) || 0) - (Number(a.level) || 0))
       .slice(0, 3);
@@ -376,9 +376,8 @@
     ];
     return `<div class="maze-box char-card">
       <div class="cc-head">
-        <span class="cc-live"><i></i>P1 · ONLINE</span>
-        <span class="cc-title">PLAYER CARD</span>
-        <span class="cc-lvl">LVL ${lvlNum}</span>
+        <span class="cc-live"><i></i>ONLINE</span>
+        <span class="cc-handle">${esc(handle)}</span>
       </div>
 
       <div class="cc-stage">
@@ -386,7 +385,14 @@
         <div class="char-avatar">
           ${s.avatar
             ? `<img src="${esc(s.avatar)}" alt="${esc(s.name)}" decoding="async">`
-            : `<div class="cc-pac-scene"><span class="pac"></span><i></i><i></i><i></i></div>`}
+            : `<svg class="cc-pac-svg" viewBox="0 0 120 120" width="116" height="116" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="60" cy="60" r="52" stroke="#2121de" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="4 4"/>
+                <path d="M48 60 L72 44 A29 29 0 1 0 72 76 Z" fill="#ffe600"/>
+                <polygon points="46,40 52,43.5 46,47" fill="#060922"/>
+                <circle cx="76" cy="60" r="3.4" fill="#00ffff"/>
+                <circle cx="89" cy="60" r="3.2" fill="#ffb8ae"/>
+                <circle cx="101" cy="60" r="2.8" fill="#ffb8ae" opacity=".75"/>
+              </svg>`}
         </div>
       </div>
 
@@ -399,17 +405,17 @@
       </div>
 
       <div class="cc-metrics">
-        <div class="cc-tile" style="--mc:${COLORS.blinky}"><b>${SITE.writeups.length}</b><span>${t('writeups')}</span></div>
-        <div class="cc-tile" style="--mc:${COLORS.clyde}"><b>${(SITE.hof || []).length}</b><span>HOF</span></div>
-        <div class="cc-tile" style="--mc:${COLORS.inky}"><b>${SITE.certificates.length}</b><span>${t('certs')}</span></div>
+        <a class="cc-tile" href="/writeups" style="--mc:${COLORS.blinky}"><b>${SITE.writeups.length}</b><span>${t('writeups')}</span></a>
+        <a class="cc-tile" href="/hof" style="--mc:${COLORS.clyde}"><b>${(SITE.hof || []).length}</b><span>HOF</span></a>
+        <a class="cc-tile" href="/certificates" style="--mc:${COLORS.inky}"><b>${SITE.certificates.length}</b><span>${t('certs')}</span></a>
       </div>
 
       ${topSkills.length ? `<div class="cc-tags">
-        ${topSkills.map((sk) => `<span class="cc-tag">${esc(sk.name)}</span>`).join('')}
+        ${topSkills.map((sk) => `<span class="cc-tag"><i>▸</i>${esc(sk.name)}</span>`).join('')}
       </div>` : ''}
 
       <div class="cc-patrol" aria-label="Squad ghosts">
-        ${ghostDefs.map(([col, tip]) => `<span class="cc-g" title="${esc(tip)}">${ghostSVG(col, 26, 'left')}</span>`).join('')}
+        ${ghostDefs.map(([col, tip]) => `<span class="cc-g" title="${esc(tip)}">${ghostSVG(col, 24, 'left')}</span>`).join('')}
       </div>
     </div>`;
   }
