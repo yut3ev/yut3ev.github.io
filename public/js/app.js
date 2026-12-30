@@ -287,15 +287,20 @@
     const f = FRUITS[i % FRUITS.length];
     const isPdf = /\.pdf$/i.test(c.image || '');
     return `<div class="card cert reveal" style="--accent:${COLORS.pinky}">
-      <div class="cert-fruit">${fruitSVG(i, 42)}</div>
-      <div class="cert-pts">${f.pts} PTS</div>
+      <div class="cert-head">
+        <div class="cert-fruit">${fruitSVG(i, 30)}</div>
+        <span class="cert-pts">★ ${f.pts} PTS</span>
+      </div>
       ${c.image && !isPdf ? `<img class="cert-thumb" src="${esc(c.image)}" alt="${esc(c.title)}" loading="lazy" decoding="async" data-zoom>` : ''}
       <h3>${esc(c.title)}</h3>
-      <div class="cert-issuer">${esc(c.issuer)}</div>
-      <div class="cert-date">${fmtDate(c.date)}${c.credentialId ? ` · ID ${esc(c.credentialId)}` : ''}</div>
-      <div class="cert-actions">
-        ${c.url ? `<a class="btn btn-sm btn-pink" href="${safeUrl(c.url)}" target="_blank" rel="noopener">${t('verify')}</a>` : ''}
-        ${isPdf ? `<a class="btn btn-sm btn-cyan" href="${esc(c.image)}" target="_blank" rel="noopener">${t('view_pdf')}</a>` : ''}
+      ${c.issuer ? `<div class="cert-issuer"><i class="fa-solid fa-award"></i> ${esc(c.issuer)}</div>` : ''}
+      <div class="cert-foot">
+        <span class="cert-date">${fmtDate(c.date)}${c.credentialId ? ` · ID ${esc(c.credentialId)}` : ''}</span>
+        <div class="cert-actions">
+          ${c.url ? `<a class="btn btn-sm btn-pink" href="${safeUrl(c.url)}" target="_blank" rel="noopener">${t('verify')}</a>` : ''}
+          ${isPdf ? `<a class="btn btn-sm btn-cyan" href="${esc(c.image)}" target="_blank" rel="noopener">${t('view_pdf')}</a>` : ''}
+          ${!c.url && !isPdf ? '<span class="cert-verified"><i class="fa-solid fa-circle-check"></i> CERTIFIED</span>' : ''}
+        </div>
       </div>
     </div>`;
   }
