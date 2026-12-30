@@ -365,6 +365,8 @@
   function charCard() {
     const s = SITE.settings;
     const handle = '@' + String(s.siteName || 'yutaev').trim().toUpperCase();
+    const isEgypt = /egypt|مصر/i.test(String(s.location || ''));
+    const egFlag = '<svg class="cc-flag" viewBox="0 0 18 12" width="18" height="12" aria-hidden="true"><rect width="18" height="4" fill="#ce1126"/><rect y="4" width="18" height="4" fill="#ffffff"/><rect y="8" width="18" height="4" fill="#000000"/><path d="M9 4.5 L9.8 6 L9 7.5 L8.2 6 Z" fill="#c09300"/></svg>';
     const topSkills = [...(SITE.skills || [])]
       .sort((a, b) => (Number(b.level) || 0) - (Number(a.level) || 0))
       .slice(0, 3);
@@ -376,7 +378,6 @@
     ];
     return `<div class="maze-box char-card">
       <div class="cc-head">
-        <span class="cc-live"><i></i>ONLINE</span>
         <span class="cc-handle">${esc(handle)}</span>
       </div>
 
@@ -400,7 +401,7 @@
         <h3 class="cc-name">${esc(s.name)}</h3>
         <div class="cc-meta">
           <span class="cc-class">${esc(s.title)}</span>
-          ${s.location ? `<span class="cc-loc"><i class="fa-solid fa-location-dot"></i> ${esc(s.location)}</span>` : ''}
+          ${s.location ? `<span class="cc-loc">${isEgypt ? egFlag : '<i class="fa-solid fa-location-dot"></i>'} ${esc(s.location)}</span>` : ''}
         </div>
       </div>
 
