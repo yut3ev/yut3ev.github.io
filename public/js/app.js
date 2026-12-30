@@ -327,17 +327,59 @@
 
   function charCard() {
     const s = SITE.settings;
+    const lvlNum = Math.max(10, SITE.writeups.length * 5 + SITE.projects.length * 4 + (SITE.hof || []).length * 6 + SITE.certificates.length * 5);
+    const topSkills = [...(SITE.skills || [])]
+      .sort((a, b) => (Number(b.level) || 0) - (Number(a.level) || 0))
+      .slice(0, 3);
+    const ghostDefs = [
+      [COLORS.blinky, 'BLINKY · OFFENSIVE'],
+      [COLORS.pinky, 'PINKY · BUG BOUNTY'],
+      [COLORS.inky, 'INKY · DFIR'],
+      [COLORS.clyde, 'CLYDE · RESEARCH'],
+    ];
     return `<div class="maze-box char-card">
-      <p class="label">${t('char_select')}</p>
-      <div class="char-avatar">${s.avatar ? `<img src="${esc(s.avatar)}" alt="${esc(s.name)}">` : '<span class="pac"></span>'}</div>
-      <ul class="char-stats">
-        <li><span>${t('player')}</span><span>${esc(s.name)}</span></li>
-        <li><span>${t('cls')}</span><span>${esc(s.title)}</span></li>
-        ${s.location ? `<li><span>${t('region')}</span><span>${esc(s.location)}</span></li>` : ''}
-        <li><span>${t('writeups')}</span><span>${SITE.writeups.length}</span></li>
-        <li><span>${t('bonus_items')}</span><span>${SITE.certificates.length}</span></li>
-      </ul>
-      <div class="ghost-row">${ghostRow(28)}</div>
+      <div class="cc-head">
+        <span class="cc-live"><i></i>P1 · ONLINE</span>
+        <span class="cc-title">PLAYER CARD</span>
+        <span class="cc-lvl">LVL ${lvlNum}</span>
+      </div>
+
+      <div class="cc-stage">
+        <div class="cc-ring"></div>
+        <div class="char-avatar">
+          ${s.avatar
+            ? `<img src="${esc(s.avatar)}" alt="${esc(s.name)}">`
+            : `<div class="cc-pac-scene"><span class="pac"></span><i></i><i></i><i></i></div>`}
+        </div>
+      </div>
+
+      <div class="cc-identity">
+        <h3 class="cc-name">${esc(s.name)}</h3>
+        <div class="cc-meta">
+          <span class="cc-class">${esc(s.title)}</span>
+          ${s.location ? `<span class="cc-loc"><i class="fa-solid fa-location-dot"></i> ${esc(s.location)}</span>` : ''}
+        </div>
+      </div>
+
+      <div class="cc-metrics">
+        <div class="cc-tile" style="--mc:${COLORS.blinky}"><b>${SITE.writeups.length}</b><span>${t('writeups')}</span></div>
+        <div class="cc-tile" style="--mc:${COLORS.clyde}"><b>${(SITE.hof || []).length}</b><span>HOF</span></div>
+        <div class="cc-tile" style="--mc:${COLORS.inky}"><b>${SITE.certificates.length}</b><span>${t('certs')}</span></div>
+      </div>
+
+      ${topSkills.length ? `<div class="cc-bars">
+        ${topSkills.map((sk) => {
+          const v = Math.max(0, Math.min(100, Number(sk.level) || 0));
+          return `<div class="cc-bar-row">
+            <div class="cc-bar-top"><span>${esc(sk.name)}</span><em>${v}%</em></div>
+            <div class="cc-bar-track"><div class="cc-bar-fill" style="width:${v}%"></div></div>
+          </div>`;
+        }).join('')}
+      </div>` : ''}
+
+      <div class="cc-patrol" aria-label="Squad ghosts">
+        ${ghostDefs.map(([col, tip]) => `<span class="cc-g" title="${esc(tip)}">${ghostSVG(col, 26, 'left')}</span>`).join('')}
+      </div>
     </div>`;
   }
 
