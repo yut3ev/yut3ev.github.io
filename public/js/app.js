@@ -1260,7 +1260,6 @@
     const brandRaw = String(s.siteName || 'YUTAEV').trim().toUpperCase();
     const parts = brandRaw.split(/[\s.]+/).filter(Boolean);
     $('#brand-name').innerHTML = parts.length > 1 ? `${esc(parts[0])}<em>.</em>${esc(parts.slice(1).join(''))}` : esc(brandRaw);
-    $('#lives').innerHTML = '<span class="pac" style="--s:12px"></span>'.repeat(3);
     updateHud();
     $('#footer').innerHTML = `
       <div class="footer-maze"><span class="pac" style="--s:18px"></span>${[COLORS.blinky, COLORS.pinky, COLORS.inky, COLORS.clyde].map((c, i) => `<span class="fg" style="animation-delay:${(i + 1) * 0.45}s">${ghostSVG(c, 20)}</span>`).join('')}</div>
