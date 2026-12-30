@@ -1184,3 +1184,207 @@ html[data-theme="light"] .ach-ico { background: #fff; }
 html[data-theme="light"] .icon-btn-lite { background: #f4f6ff; color: #1d35d4; }
 html[data-theme="light"] .play-wrap { background: #fff; }
 html[data-theme="light"] .play-hud b { color: #0f172a; }
+
+/* =====================================================================
+   CROSS-DEVICE & CROSS-OS RESPONSIVE POLISH
+   (Mobile iOS/Android · iPad · macOS Retina Safari · Windows Chrome/Edge)
+   ===================================================================== */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overflow-x: clip;
+}
+body {
+  min-height: 100dvh;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+.hud {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  padding-top: env(safe-area-inset-top);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+.footer {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.readbar {
+  padding-bottom: env(safe-area-inset-bottom);
+  height: calc(22px + env(safe-area-inset-bottom));
+}
+.toast {
+  bottom: calc(36px + env(safe-area-inset-bottom));
+  max-width: 92vw;
+}
+.ach-pop {
+  bottom: calc(36px + env(safe-area-inset-bottom));
+}
+.prose pre,
+.prose table,
+.mermaid-wrap,
+.pgp-pre,
+.pgp-fp {
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+
+/* MacBook 13" / iPad Landscape (961px – 1200px) */
+@media (min-width: 961px) and (max-width: 1200px) {
+  .brand { font-size: 10.5px; gap: 9px; }
+  .nav-links { gap: 1px; }
+  .nav-links a {
+    font-size: 8.5px;
+    padding: 10px 9px 10px 23px;
+  }
+  .nav-links a::before { left: 9px; width: 5px; height: 5px; margin-top: -2.5px; }
+  .nav-links a:hover::before,
+  .nav-links a.active::before { left: 6px; width: 12px; height: 12px; margin-top: -6px; }
+  html[dir="rtl"] .nav-links a { padding: 9px 24px 9px 9px; font-size: 13px; }
+  html[dir="rtl"] .nav-links a::before { right: 9px; }
+}
+
+/* iPad Portrait & Tablets (<= 960px): clean drawer nav */
+@media (max-width: 960px) {
+  .nav { position: relative; }
+  .nav-toggle { display: block; min-width: 44px; min-height: 44px; }
+  .nav-links {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 6px);
+    flex-direction: column;
+    background: #000;
+    border: 6px double var(--wall);
+    border-radius: var(--r);
+    padding: 10px;
+    display: none;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .65);
+    z-index: 90;
+  }
+  .nav-links.open { display: flex; }
+  .nav-links a {
+    font-size: 11px;
+    padding: 14px 14px 14px 34px;
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+  }
+  html[dir="rtl"] .nav-links a {
+    padding: 14px 34px 14px 14px;
+    font-size: 15px;
+  }
+  .hero-grid, .about-grid { grid-template-columns: 1fr; gap: 32px; }
+  .char-card { max-width: 460px; width: 100%; margin: 0 auto; }
+  .grid, .plat-grid, .skills-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Mobile Phones (<= 600px) */
+@media (max-width: 600px) {
+  .container { width: min(1180px, 94vw); }
+  .hud-top {
+    font-size: 7px;
+    gap: 6px;
+    padding-top: 6px;
+    align-items: center;
+  }
+  .hud-cell { min-width: 0; gap: 3px; }
+  .hud-tools { gap: 5px; }
+  .hud-btn {
+    min-width: 32px;
+    height: 28px;
+    padding: 0 7px;
+    font-size: 8px;
+  }
+  .hud-ach em { display: none; }
+  .brand { font-size: 10px; gap: 8px; }
+
+  .hero { padding: 28px 0 0; }
+  .hero-name {
+    font-size: clamp(22px, 7vw, 32px);
+    line-height: 1.35;
+    word-break: break-word;
+  }
+  .hero-role { font-size: 22px; }
+  .hero-tagline { font-size: 14px; }
+  .hero-cta { gap: 12px; }
+  .hero-cta .btn, .cv-toolbar-btns .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .btn { min-height: 42px; }
+  .btn-sm { min-height: 36px; }
+  .stage { height: 72px; margin-top: 28px; }
+
+  .section { padding: 48px 0 0; }
+  .sec-head { flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+  .sec-head h2 {
+    white-space: normal;
+    line-height: 1.5;
+    font-size: 13px;
+  }
+  .sec-head .dots-line { min-width: 24px; }
+  .page-head { padding: 34px 0 6px; }
+  .page-head h1 { font-size: clamp(17px, 5.4vw, 24px); line-height: 1.5; gap: 10px; }
+
+  .scoreboard { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .score-box { padding: 16px 10px; }
+  .score-box b { font-size: 18px; }
+  .grid, .plat-grid, .skills-grid { grid-template-columns: 1fr; gap: 16px; }
+
+  .filters { gap: 8px; margin: 18px 0 22px; }
+  .search { width: 100%; min-width: 0; }
+  .search input { font-size: 16px; } /* prevents iOS Safari zoom on focus */
+
+  .about-text, .post-head, .contact, .pgp-card, .comments-box, .hs-table {
+    padding: 20px 16px;
+  }
+  .share-bar, .react-bar {
+    padding: 16px;
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+  .share-label { justify-content: center; }
+  .share-btns, .react-btns { justify-content: center; }
+  .read-tools { gap: 8px; }
+  .read-tools .btn { flex: 1 1 auto; justify-content: center; }
+
+  .cc-head { font-size: 6.5px; }
+  .cc-stage { width: 148px; height: 148px; }
+  .char-card .char-avatar { width: 126px; height: 126px; }
+  .char-card .cc-pac-scene .pac { --s: 58px; }
+  .cc-patrol { gap: 12px; }
+
+  .footer-inner { flex-direction: column; text-align: center; padding: 22px 0 28px; }
+  .footer-inner .socials { justify-content: center; }
+  .play-wrap { padding: 12px; }
+}
+
+@media (max-width: 480px) {
+  .hud-top .lives { display: none; }
+}
+
+@media (max-width: 390px) {
+  .brand { font-size: 9px; }
+  .hud-btn { min-width: 28px; height: 26px; padding: 0 5px; }
+  .cc-metrics { gap: 6px; }
+  .cc-tile b { font-size: 13px; }
+}
+
+/* Touch devices (iOS / Android / iPad): large ergonomic Arcade D-pad */
+@media (hover: none), (pointer: coarse) {
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 64px);
+    grid-template-rows: repeat(2, 64px);
+    gap: 10px;
+  }
+  .dpad button {
+    font-size: 22px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}

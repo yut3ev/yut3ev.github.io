@@ -995,3 +995,53 @@
 @media (max-width: 1100px) {
   .three-col { grid-template-columns: 1fr; }
 }
+
+/* ---------- CROSS-DEVICE / IPAD / MOBILE ADMIN POLISH ---------- */
+.modal-backdrop {
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.adm-top {
+  padding-top: calc(12px + env(safe-area-inset-top));
+}
+.adm-table-wrap,
+.modal-body,
+.repo-list {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* iPad Portrait & Landscape (769px – 1024px) */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .adm-shell { grid-template-columns: 215px minmax(0, 1fr); }
+  .stat-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adm-main { padding: 22px 20px 50px; }
+}
+
+/* Mobile & Small Tablets (<= 768px) */
+@media (max-width: 768px) {
+  .adm-top { padding-inline: 12px; gap: 8px; }
+  .adm-top .brand { font-size: 9.5px; }
+  .mode-badge { display: none; }
+  .adm-tab { min-height: 44px; font-size: 9px; }
+  .icon-btn { min-width: 38px; height: 38px; }
+  .adm-main {
+    padding: 18px 12px calc(48px + env(safe-area-inset-bottom));
+  }
+  .panel-card { padding: 18px 14px; }
+  .field input[type="text"],
+  .field input[type="url"],
+  .field input[type="email"],
+  .field input[type="date"],
+  .field input[type="password"],
+  .field input[type="number"],
+  .field select,
+  .field textarea,
+  .block-form input {
+    font-size: 16px; /* prevents iOS Safari auto-zoom */
+  }
+  .upload-row { flex-direction: column; align-items: stretch; }
+  .upload-row .btn { justify-content: center; }
+  .modal-box { max-height: 94dvh; }
+  .modal-foot { justify-content: stretch; }
+  .modal-foot .btn { flex: 1 1 auto; justify-content: center; }
+}
