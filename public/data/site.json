@@ -15,7 +15,7 @@
     "resume": "",
     "available": true,
     "availableText": "Open for security assessments & bug bounty collaborations",
-    "seoDescription": "yutaev — Muhamed Ashraf — Cyber Security Engineer, Bug Hunter & Digital Forensics Investigator. Writeups, projects and certificates.",
+    "seoDescription": "yutaev (yut3ev) — Muhamed Ashraf, Cyber Security Engineer, Bug Hunter & Digital Forensics Investigator. Writeups, projects, Hall of Fame and certificates.",
     "footerText": "Hack the planet — responsibly.",
     "siteName": "yutaev",
     "siteUrl": "https://yut3ev.github.io",
@@ -33,7 +33,7 @@
     {
       "id": "514288e1-6ad5-48c8-9167-c44e21567918",
       "platform": "GitHub",
-      "url": "https://github.com/",
+      "url": "https://github.com/yut3ev",
       "icon": "fa-brands fa-github"
     },
     {

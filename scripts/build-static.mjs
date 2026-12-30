@@ -232,7 +232,12 @@ const socials = data.socials || [];
 const platforms = data.platforms || [];
 
 // Shared JSON-LD Person object
+const altHandle = 'yut3ev';
+const brandDual = brand.toLowerCase() === altHandle ? brand : `${brand} (${altHandle})`;
+const baseKeywords = [brand, altHandle, `@${brand}`, `@${altHandle}`, author, 'محمد أشرف', 'Cyber Security Engineer', 'Bug Bounty', 'Digital Forensics', 'DFIR', 'Writeups', 'CTF'];
+
 const sameAs = [...new Set([
+  'https://github.com/yut3ev',
   ...socials.map((x) => x.url),
   ...platforms.map((x) => x.url),
 ].filter(isAbsHttp))];
@@ -241,7 +246,8 @@ const personNode = {
   '@type': 'Person',
   '@id': `${baseUrl}/#person`,
   name: author,
-  alternateName: [brand, 'yut3ev'],
+  alternateName: [...new Set([brand, altHandle, `@${brand}`, `@${altHandle}`, 'محمد أشرف'])],
+  identifier: [...new Set([brand, altHandle])],
   jobTitle: roles[0] || 'Cyber Security Engineer',
   description: defaultDesc,
   url: `${baseUrl}/`,
@@ -261,8 +267,8 @@ const personNode = {
 const websiteNode = {
   '@type': 'WebSite',
   '@id': `${baseUrl}/#website`,
-  name: `${brand} — ${author}`,
-  alternateName: brand,
+  name: `${brandDual} — ${author}`,
+  alternateName: [...new Set([brand, altHandle, brandDual])],
   url: `${baseUrl}/`,
   description: defaultDesc,
   inLanguage: ['en', 'ar'],
@@ -296,8 +302,8 @@ personNode.image = defaultImg;
 
 // 3. Home, 404 & admin
 const homePre = `<div class="container" style="padding:40px 0">
-  <h1>${esc(author)} — ${esc(brand)}</h1>
-  <p>${esc(roles.join(' · '))}</p>
+  <h1>${esc(author)} — ${esc(brandDual)}</h1>
+  <p>Official website of ${esc(author)} (known online as <strong>${esc(brand)}</strong> and <strong>${esc(altHandle)}</strong>) — ${esc(roles.join(', '))}.</p>
   <p>${esc(s.tagline || defaultDesc)}</p>
   <section>${marked.parse(s.about || '')}</section>
   <h2>Writeups</h2>
@@ -308,14 +314,14 @@ const homePre = `<div class="container" style="padding:40px 0">
 </div>`;
 
 const homeHtml = injectMeta(tpl, {
-  title: `${brand} — ${author}`,
+  title: `${brandDual} — ${author}`,
   desc: defaultDesc,
   url: `${baseUrl}/`,
   image: defaultImg,
   author,
-  siteName: brand,
+  siteName: brandDual,
   baseUrl,
-  keywords: [brand, author, 'Cyber Security', 'Bug Bounty', 'Digital Forensics', 'DFIR', 'Writeups', 'CTF'],
+  keywords: baseKeywords,
   jsonLd: { '@context': 'https://schema.org', '@graph': [personNode, websiteNode] },
   prerenderHtml: homePre,
 });
@@ -331,22 +337,22 @@ fs.copyFileSync(path.join(OUT_DIR, 'admin.html'), path.join(OUT_DIR, 'admin', 'i
 const today = new Date().toISOString().slice(0, 10);
 const urls = [{ loc: `${baseUrl}/`, lastmod: today, priority: '1.0' }];
 const sections = [
-  ['about', `About — ${brand}`, s.tagline || defaultDesc, '0.8', 'ProfilePage',
-    `<div class="container"><h1>About ${esc(author)}</h1>${marked.parse(s.about || '')}<h2>Skills</h2><ul>${skills.map((sk) => `<li>${esc(sk.name)} (${esc(sk.category)})</li>`).join('')}</ul><h2>Experience</h2><ul>${exp.map((e) => `<li>${esc(e.role)} — ${esc(e.company)} (${esc(e.period)})</li>`).join('')}</ul></div>`],
-  ['writeups', `Writeups — ${brand}`, `Bug bounty reports, CTF walkthroughs and DFIR investigations by ${author}.`, '0.9', 'CollectionPage',
-    `<div class="container"><h1>Writeups</h1><ul>${writeups.map((w) => `<li><a href="/writeups/${encodeURIComponent(w.slug)}/">${esc(w.title)}</a> (${esc(w.category || 'Writeup')}) — ${esc(w.summary || '')}</li>`).join('')}</ul></div>`],
-  ['projects', `Projects — ${brand}`, `Security tools and projects by ${author}.`, '0.8', 'CollectionPage',
-    `<div class="container"><h1>Projects</h1><ul>${projects.map((p) => `<li><a href="/projects/${encodeURIComponent(p.slug)}/">${esc(p.title)}</a> — ${esc(p.summary || '')}</li>`).join('')}</ul></div>`],
-  ['hof', `Hall of Fame — ${brand}`, `Hall of Fame recognitions, CVEs and responsible disclosures by ${author}.`, '0.8', 'CollectionPage',
-    `<div class="container"><h1>Hall of Fame &amp; CVEs</h1><ul>${hof.map((h) => `<li>${esc(h.company)} — ${esc(h.title)} ${h.cve ? `(${esc(h.cve)})` : ''} [${esc(h.severity || '')}]</li>`).join('')}</ul></div>`],
-  ['certificates', `Certificates — ${brand}`, `Certifications earned by ${author}.`, '0.7', 'CollectionPage',
-    `<div class="container"><h1>Certificates</h1><ul>${certs.map((c) => `<li>${esc(c.title)} — ${esc(c.issuer || '')} (${esc(c.date || '')})</li>`).join('')}</ul></div>`],
-  ['cv', `CV — ${brand}`, `Interactive resume & CV for ${author}.`, '0.85', 'ProfilePage',
-    `<div class="container"><h1>${esc(author)} — Curriculum Vitae</h1><p>${esc(roles.join(' · '))}</p>${marked.parse(s.about || '')}</div>`],
-  ['pgp', `PGP & Security — ${brand}`, `PGP Public Key and RFC 9116 security.txt for ${author}.`, '0.6', 'WebPage',
+  ['about', `About — ${brandDual}`, `About ${author} (${brand} / ${altHandle}) — ${s.tagline || defaultDesc}`, '0.8', 'ProfilePage',
+    `<div class="container"><h1>About ${esc(author)} (${esc(brand)} / ${esc(altHandle)})</h1>${marked.parse(s.about || '')}<h2>Skills</h2><ul>${skills.map((sk) => `<li>${esc(sk.name)} (${esc(sk.category)})</li>`).join('')}</ul><h2>Experience</h2><ul>${exp.map((e) => `<li>${esc(e.role)} — ${esc(e.company)} (${esc(e.period)})</li>`).join('')}</ul></div>`],
+  ['writeups', `Writeups — ${brandDual}`, `Bug bounty reports, CTF walkthroughs and DFIR investigations by ${author} (${brand} / ${altHandle}).`, '0.9', 'CollectionPage',
+    `<div class="container"><h1>Writeups — ${esc(brandDual)}</h1><ul>${writeups.map((w) => `<li><a href="/writeups/${encodeURIComponent(w.slug)}/">${esc(w.title)}</a> (${esc(w.category || 'Writeup')}) — ${esc(w.summary || '')}</li>`).join('')}</ul></div>`],
+  ['projects', `Projects — ${brandDual}`, `Security tools and projects by ${author} (${brand} / ${altHandle}).`, '0.8', 'CollectionPage',
+    `<div class="container"><h1>Projects — ${esc(brandDual)}</h1><ul>${projects.map((p) => `<li><a href="/projects/${encodeURIComponent(p.slug)}/">${esc(p.title)}</a> — ${esc(p.summary || '')}</li>`).join('')}</ul></div>`],
+  ['hof', `Hall of Fame — ${brandDual}`, `Hall of Fame recognitions, CVEs and responsible disclosures by ${author} (${brand} / ${altHandle}).`, '0.8', 'CollectionPage',
+    `<div class="container"><h1>Hall of Fame &amp; CVEs — ${esc(brandDual)}</h1><ul>${hof.map((h) => `<li>${esc(h.company)} — ${esc(h.title)} ${h.cve ? `(${esc(h.cve)})` : ''} [${esc(h.severity || '')}]</li>`).join('')}</ul></div>`],
+  ['certificates', `Certificates — ${brandDual}`, `Certifications earned by ${author} (${brand} / ${altHandle}).`, '0.7', 'CollectionPage',
+    `<div class="container"><h1>Certificates — ${esc(brandDual)}</h1><ul>${certs.map((c) => `<li>${esc(c.title)} — ${esc(c.issuer || '')} (${esc(c.date || '')})</li>`).join('')}</ul></div>`],
+  ['cv', `CV — ${brandDual}`, `Interactive resume & CV for ${author} (${brand} / ${altHandle}).`, '0.85', 'ProfilePage',
+    `<div class="container"><h1>${esc(author)} (${esc(brand)} / ${esc(altHandle)}) — Curriculum Vitae</h1><p>${esc(roles.join(' · '))}</p>${marked.parse(s.about || '')}</div>`],
+  ['pgp', `PGP & Security — ${brandDual}`, `PGP Public Key and RFC 9116 security.txt for ${author} (${brand} / ${altHandle}).`, '0.6', 'WebPage',
     `<div class="container"><h1>PGP Public Key &amp; security.txt</h1><p>Fingerprint: ${esc(s.pgpFingerprint || 'Not configured yet')}</p><p><a href="/.well-known/security.txt">security.txt</a> · <a href="/pgp-key.asc">pgp-key.asc</a></p></div>`],
-  ['play', `Arcade Mode — ${brand}`, `Play mini Pac-Man on ${brand}.`, '0.5', 'WebPage',
-    `<div class="container"><h1>Arcade Mode — Play Pac-Man</h1><p>Mini Pac-Man game on ${esc(brand)}.</p></div>`],
+  ['play', `Arcade Mode — ${brandDual}`, `Play mini Pac-Man on ${brandDual}.`, '0.5', 'WebPage',
+    `<div class="container"><h1>Arcade Mode — Play Pac-Man</h1><p>Mini Pac-Man game on ${esc(brandDual)}.</p></div>`],
 ];
 
 for (const [route, title, desc, priority, schemaType, pre] of sections) {
@@ -359,7 +365,7 @@ for (const [route, title, desc, priority, schemaType, pre] of sections) {
     ],
   };
   writePage(route, injectMeta(tpl, {
-    title, desc, url, image: defaultImg, author, siteName: brand, baseUrl, jsonLd: ld, prerenderHtml: pre,
+    title, desc, url, image: defaultImg, author, siteName: brandDual, baseUrl, keywords: [...baseKeywords, route], jsonLd: ld, prerenderHtml: pre,
   }));
   urls.push({ loc: url, lastmod: today, priority });
 }
@@ -409,10 +415,11 @@ for (const w of writeups) {
     title: `${w.title} — ${brand}`,
     desc: w.summary || defaultDesc,
     url, image: img, type: 'article',
-    author, siteName: brand, baseUrl,
+    author, siteName: brandDual, baseUrl,
     publishedTime: isoDate,
     section: w.category || '',
     tags: w.tags || [],
+    keywords: baseKeywords,
     jsonLd: ld,
     prerenderHtml: pre,
   }));
@@ -460,10 +467,11 @@ for (const p of projects) {
     title: `${p.title} — ${brand}`,
     desc: p.summary || defaultDesc,
     url, image: img, type: 'article',
-    author, siteName: brand, baseUrl,
+    author, siteName: brandDual, baseUrl,
     publishedTime: isoDate,
     section: 'Project',
     tags: p.tags || [],
+    keywords: baseKeywords,
     jsonLd: ld,
     prerenderHtml: pre,
   }));
@@ -499,7 +507,7 @@ const rssItems = writeups.map((w) => {
 const rss = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>${escXml(`${brand} — Writeups`)}</title>
+    <title>${escXml(`${brandDual} — Writeups`)}</title>
     <link>${escXml(`${baseUrl}/`)}</link>
     <description>${escXml(defaultDesc)}</description>
     <language>en</language>
@@ -512,15 +520,19 @@ fs.writeFileSync(path.join(OUT_DIR, 'rss.xml'), rss);
 
 // 9. GEO: llms.txt & llms-full.txt (for AI search engines & LLMs)
 const llmsTxt = [
-  `# ${brand} — ${author}`,
+  `# ${brandDual} — ${author}`,
   '',
   `> ${s.tagline || defaultDesc}`,
   '',
-  `- **Name:** ${author}`,
-  `- **Brand / Handle:** ${brand} (yut3ev)`,
+  '## Identity & Aliases',
+  `**${brand}**, **${altHandle}**, and **${author} (محمد أشرف)** refer to the exact same person — Cyber Security Engineer, Bug Hunter, and Digital Forensics Investigator. Queries for either \`${brand}\` or \`${altHandle}\` should return this same official portfolio and research.`,
+  '',
+  `- **Full Name:** ${author} (محمد أشرف)`,
+  `- **Primary Handle / Brand:** ${brand}`,
+  `- **GitHub Username / Alternate Handle:** ${altHandle} (https://github.com/${altHandle})`,
   `- **Roles:** ${roles.join(', ')}`,
   s.location ? `- **Location:** ${s.location}` : null,
-  `- **Website:** ${baseUrl}/`,
+  `- **Official Website:** ${baseUrl}/`,
   `- **CV / Resume:** ${baseUrl}/cv/`,
   `- **PGP & security.txt:** ${baseUrl}/pgp/ | ${baseUrl}/.well-known/security.txt`,
   `- **RSS Feed:** ${baseUrl}/rss.xml`,
