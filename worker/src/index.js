@@ -127,28 +127,34 @@ export default {
 
       if (pathname === '/api/stats' && request.method === 'GET') {
         const now = Date.now();
+        const t1m = now - 60 * 1000;
         const t24 = now - DAY_MS;
         const t7 = now - 7 * DAY_MS;
+        const t30 = now - 30 * DAY_MS;
 
         const [
-          totalVisits, visits24h, visits7d, uniqueIps24h, uniqueIpsTotal, suspicious24h, blockedCount,
-          topPages, topCountries, topIps, alerts, recent, blocked,
+          totalVisits, visits24h, visits7d, visits30d, uniqueIps24h, uniqueIpsTotal, suspicious24h, blockedCount,
+          topPages, topCountries, rawReferrers, topIps, alerts, recent, blocked,
         ] = await Promise.all([
           env.DB.prepare('SELECT COUNT(*) AS n FROM visits').first(),
           env.DB.prepare('SELECT COUNT(*) AS n FROM visits WHERE ts > ?').bind(t24).first(),
           env.DB.prepare('SELECT COUNT(*) AS n FROM visits WHERE ts > ?').bind(t7).first(),
+          env.DB.prepare('SELECT COUNT(*) AS n FROM visits WHERE ts > ?').bind(t30).first(),
           env.DB.prepare('SELECT COUNT(DISTINCT ip) AS n FROM visits WHERE ts > ?').bind(t24).first(),
           env.DB.prepare('SELECT COUNT(DISTINCT ip) AS n FROM visits').first(),
           env.DB.prepare('SELECT COUNT(*) AS n FROM visits WHERE suspicious = 1 AND ts > ?').bind(t24).first(),
           env.DB.prepare('SELECT COUNT(*) AS n FROM blocked_ips').first(),
           env.DB.prepare('SELECT path, COUNT(*) AS hits FROM visits WHERE ts > ? GROUP BY path ORDER BY hits DESC LIMIT 12').bind(t7).all(),
           env.DB.prepare('SELECT country, COUNT(*) AS hits FROM visits WHERE ts > ? GROUP BY country ORDER BY hits DESC LIMIT 12').bind(t7).all(),
+          env.DB.prepare('SELECT referrer, COUNT(*) AS hits FROM visits WHERE ts > ? GROUP BY referrer ORDER BY hits DESC LIMIT 40').bind(t7).all(),
           env.DB.prepare(`
             SELECT ip, MAX(country) AS country, MAX(city) AS city, MAX(asn) AS asn, MAX(org) AS org,
-                   COUNT(*) AS hits, SUM(suspicious) AS suspicious, MAX(ts) AS last_ts
+                   COUNT(*) AS hits,
+                   SUM(CASE WHEN ts > ? THEN 1 ELSE 0 END) AS rpm,
+                   SUM(suspicious) AS suspicious, MAX(ts) AS last_ts
             FROM visits WHERE ts > ?
             GROUP BY ip ORDER BY hits DESC LIMIT 20
-          `).bind(t24).all(),
+          `).bind(t1m, t24).all(),
           env.DB.prepare(`
             SELECT ip, MAX(country) AS country, MAX(city) AS city, MAX(org) AS org,
                    COUNT(*) AS hits, SUM(blocked) AS blocked_hits, MAX(ts) AS last_ts
@@ -159,12 +165,31 @@ export default {
           env.DB.prepare('SELECT ip, reason, created_at FROM blocked_ips ORDER BY created_at DESC').all(),
         ]);
 
+        const refCounts = new Map();
+        for (const row of (rawReferrers.results || [])) {
+          let label = 'Direct';
+          if (row.referrer) {
+            try {
+              const host = new URL(row.referrer).hostname.replace(/^www\./i, '').toLowerCase();
+              label = host || 'Direct';
+            } catch {
+              label = String(row.referrer).slice(0, 60) || 'Direct';
+            }
+          }
+          refCounts.set(label, (refCounts.get(label) || 0) + (row.hits || 0));
+        }
+        const topReferrers = [...refCounts.entries()]
+          .map(([referrer, hits]) => ({ referrer, hits }))
+          .sort((a, b) => b.hits - a.hits)
+          .slice(0, 12);
+
         return json({
           ok: true,
           totals: {
             totalVisits: totalVisits?.n || 0,
             visits24h: visits24h?.n || 0,
             visits7d: visits7d?.n || 0,
+            visits30d: visits30d?.n || 0,
             uniqueIps24h: uniqueIps24h?.n || 0,
             uniqueIpsTotal: uniqueIpsTotal?.n || 0,
             suspicious24h: suspicious24h?.n || 0,
@@ -172,6 +197,7 @@ export default {
           },
           topPages: topPages.results || [],
           topCountries: topCountries.results || [],
+          topReferrers,
           topIps: topIps.results || [],
           alerts: alerts.results || [],
           recent: recent.results || [],

@@ -14,8 +14,9 @@
   let MODE = 'local'; // 'local' | 'github'
   let GH = { repo: 'yut3ev/yut3ev.github.io', branch: 'main', token: '', sha: '' };
   let DATA = null;
-  let TAB = 'profile';
+  let TAB = 'dashboard';
   let UPLOADS = [];
+  let DRAFT_TIMER = null;
 
   const FIELDS = {
     projects: ['title', 'slug', 'summary', 'content', 'tags', 'image', 'github', 'demo', 'date', 'featured', 'published'],
@@ -30,7 +31,8 @@
   const COLLECTIONS = ['projects', 'writeups', 'certificates', 'hof', 'socials', 'skills', 'experience'];
 
   const TABS = [
-    { id: 'profile', label: 'PROFILE & TEXTS', icon: 'fa-solid fa-user-astronaut', color: COLORS.pac },
+    { id: 'dashboard', label: 'DASHBOARD', icon: 'fa-solid fa-gauge-high', color: COLORS.pac },
+    { id: 'profile', label: 'PROFILE & TEXTS', icon: 'fa-solid fa-user-astronaut', color: COLORS.inky },
     { id: 'analytics', label: 'ANALYTICS & SECURITY', icon: 'fa-solid fa-chart-line', color: '#3dff7a' },
     { id: 'writeups', label: 'WRITEUPS', icon: 'fa-solid fa-skull-crossbones', color: COLORS.blinky, col: 'writeups' },
     { id: 'projects', label: 'PROJECTS', icon: 'fa-solid fa-code', color: COLORS.pinky, col: 'projects' },
@@ -474,7 +476,7 @@
     </div>`;
   }
 
-  function bindMdEditors(root) {
+  function bindMdEditors(root, onChange) {
     $$('[data-md]', root).forEach((box) => {
       const ta = box.querySelector('textarea');
       const prev = box.querySelector('.md-preview');
@@ -487,6 +489,18 @@
         ta.focus();
         ta.selectionStart = s + before.length;
         ta.selectionEnd = s + before.length + sel.length;
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      const uploadAndInsert = async (file) => {
+        if (!file || !file.type.startsWith('image/')) return;
+        toast('UPLOADING IMAGE...');
+        try {
+          const res = await uploadFile(file);
+          insertAtCursor(`\n![${(file.name || 'image').replace(/\.[^.]+$/, '')}](${res.url})\n`);
+          savedToast('IMAGE INSERTED!');
+        } catch (err) {
+          toast(err.message, true);
+        }
       };
       box.querySelectorAll('[data-md-mode]').forEach((btn) => {
         btn.addEventListener('click', async () => {
@@ -520,23 +534,79 @@
       });
       fileInp.addEventListener('change', async () => {
         const file = fileInp.files[0];
-        if (!file) return;
-        try {
-          const res = await uploadFile(file);
-          insertAtCursor(`\n![${file.name.replace(/\.[^.]+$/, '')}](${res.url})\n`);
-          savedToast('IMAGE INSERTED!');
-        } catch (err) {
-          toast(err.message, true);
-        } finally {
-          fileInp.value = '';
-        }
+        if (file) await uploadAndInsert(file);
+        fileInp.value = '';
       });
+      // Drag & drop image upload
+      box.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        box.classList.add('drag-over');
+      });
+      box.addEventListener('dragleave', () => box.classList.remove('drag-over'));
+      box.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        box.classList.remove('drag-over');
+        const files = [...(e.dataTransfer?.files || [])].filter((f) => f.type.startsWith('image/'));
+        for (const f of files) await uploadAndInsert(f);
+      });
+      // Clipboard paste image upload
+      ta.addEventListener('paste', async (e) => {
+        const imgs = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+        if (!imgs.length) return;
+        e.preventDefault();
+        for (const f of imgs) await uploadAndInsert(f);
+      });
+      if (onChange) ta.addEventListener('input', onChange);
     });
+  }
+
+  function parseMarkdownFile(text, filename = '') {
+    const out = { content: text.replace(/\r\n/g, '\n') };
+    const fm = out.content.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+    if (fm) {
+      const yaml = fm[1];
+      out.content = fm[2].trimStart();
+      let curKey = null;
+      const lines = yaml.split('\n');
+      for (const line of lines) {
+        const listM = line.match(/^\s*-\s+(.+)$/);
+        if (listM && curKey === 'tags') {
+          out.tags = [...(out.tags || []), listM[1].trim().replace(/^["']|["']$/g, '')];
+          continue;
+        }
+        const kv = line.match(/^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*)$/);
+        if (!kv) continue;
+        const k = kv[1].toLowerCase();
+        const raw = kv[2].trim();
+        curKey = k;
+        if (k === 'tags') {
+          if (raw.startsWith('[') && raw.endsWith(']')) {
+            out.tags = raw.slice(1, -1).split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+          } else if (raw) {
+            out.tags = raw.split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+          } else {
+            out.tags = [];
+          }
+        } else {
+          const val = raw.replace(/^["']|["']$/g, '');
+          if (k === 'description' || k === 'excerpt') out.summary = val;
+          else if (k === 'image' || k === 'cover') out.cover = val;
+          else out[k] = val;
+        }
+      }
+    }
+    if (!out.title) {
+      const h1 = out.content.match(/^#\s+(.+)$/m);
+      if (h1) out.title = h1[1].trim();
+      else if (filename) out.title = filename.replace(/\.(md|markdown|txt)$/i, '').replace(/[-_]+/g, ' ');
+    }
+    return out;
   }
 
   // ------------------------------------------------------------ tab router
   function renderTab() {
     const panel = $('#panel');
+    if (TAB === 'dashboard') return renderDashboard(panel);
     if (TAB === 'profile') return renderProfile(panel);
     if (TAB === 'analytics') return renderAnalytics(panel);
     if (TAB === 'writeups') return renderCollection(panel, 'writeups');
@@ -548,6 +618,147 @@
     if (TAB === 'experience') return renderCollection(panel, 'experience');
     if (TAB === 'uploads') return renderUploads(panel);
     if (TAB === 'security') return renderSecurity(panel);
+  }
+
+  // ------------------------------------------------------------ DASHBOARD HOME
+  async function renderDashboard(panel) {
+    const wPub = (DATA.writeups || []).filter((x) => x.published !== false).length;
+    const wDraft = (DATA.writeups || []).length - wPub;
+    const pPub = (DATA.projects || []).filter((x) => x.published !== false).length;
+    const pDraft = (DATA.projects || []).length - pPub;
+    const hofLen = (DATA.hof || []).length;
+    const certLen = (DATA.certificates || []).length;
+    const recentItems = [
+      ...(DATA.writeups || []).map((x) => ({ ...x, _col: 'writeups' })),
+      ...(DATA.projects || []).map((x) => ({ ...x, _col: 'projects' })),
+    ].sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 5);
+
+    const repoSlug = (MODE === 'github' && GH.repo) ? GH.repo : 'yut3ev/yut3ev.github.io';
+
+    panel.innerHTML = `
+      <div class="panel-head">
+        <div>
+          <h1>${ghostSVG(COLORS.pac, 24)} DASHBOARD HOME</h1>
+          <p>Welcome back, <b>${esc(DATA.settings?.name || 'Admin')}</b> — overview of your site, traffic &amp; deploys.</p>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="btn btn-cyan btn-sm" id="dash-refresh"><i class="fa-solid fa-rotate"></i> REFRESH</button>
+        </div>
+      </div>
+
+      <div class="stat-cards">
+        <div class="maze-box stat-card" style="--stat-c:${COLORS.blinky}">
+          <i class="fa-solid fa-skull-crossbones"></i>
+          <b>${wPub} / ${wDraft}</b>
+          <span>WRITEUPS (PUB / DRAFT)</span>
+        </div>
+        <div class="maze-box stat-card" style="--stat-c:${COLORS.pinky}">
+          <i class="fa-solid fa-code"></i>
+          <b>${pPub} / ${pDraft}</b>
+          <span>PROJECTS (PUB / DRAFT)</span>
+        </div>
+        <div class="maze-box stat-card" style="--stat-c:${COLORS.clyde}">
+          <i class="fa-solid fa-trophy"></i>
+          <b>${hofLen} · ${certLen}</b>
+          <span>HOF · CERTIFICATES</span>
+        </div>
+        <div class="maze-box stat-card" style="--stat-c:#3dff7a" id="dash-visits-card">
+          <i class="fa-solid fa-chart-line"></i>
+          <b id="dash-visits">—</b>
+          <span id="dash-visits-lbl">VISITS (24H / 30D)</span>
+        </div>
+      </div>
+
+      <div class="quick-bar">
+        <button type="button" class="btn btn-pac btn-sm" id="qa-writeup"><i class="fa-solid fa-plus"></i> NEW WRITEUP</button>
+        <button type="button" class="btn btn-pink btn-sm" id="qa-project"><i class="fa-solid fa-plus"></i> NEW PROJECT</button>
+        <button type="button" class="btn btn-cyan btn-sm" id="qa-sync"><i class="fa-brands fa-github"></i> SYNC GITHUB REPOS</button>
+        <button type="button" class="btn btn-red btn-sm" id="qa-hof"><i class="fa-solid fa-shield-halved"></i> ADD HOF</button>
+        <button type="button" class="btn btn-cyan btn-sm" id="qa-analytics"><i class="fa-solid fa-chart-line"></i> ANALYTICS</button>
+      </div>
+
+      <div class="two-col">
+        <div class="maze-box panel-card">
+          <h2><i class="fa-brands fa-github"></i> GITHUB ACTIONS DEPLOYS</h2>
+          <div id="dash-deploys"><p style="color:var(--dim);font-size:13px">Loading latest deployments...</p></div>
+          <div style="margin-top:12px">
+            <a href="https://github.com/${esc(repoSlug)}/actions" target="_blank" rel="noopener" class="btn btn-cyan btn-sm"><i class="fa-solid fa-up-right-from-square"></i> OPEN ACTIONS</a>
+          </div>
+        </div>
+
+        <div class="maze-box panel-card">
+          <h2><i class="fa-solid fa-clock-rotate-left"></i> RECENT CONTENT</h2>
+          ${recentItems.length ? recentItems.map((it) => `
+            <div class="deploy-row">
+              <div class="deploy-info">
+                <div class="deploy-title">${esc(it.title || 'Untitled')}</div>
+                <div class="deploy-meta">${it._col.toUpperCase()} · ${esc(it.date || '')} · ${it.published === false ? 'DRAFT' : 'PUBLISHED'}</div>
+              </div>
+              <button type="button" class="icon-btn" data-qa-edit="${it._col}:${esc(it.id)}" title="Edit"><i class="fa-solid fa-pen"></i></button>
+            </div>`).join('') : '<p style="color:var(--dim)">No items yet.</p>'}
+        </div>
+      </div>`;
+
+    $('#dash-refresh').addEventListener('click', () => renderDashboard(panel));
+    $('#qa-writeup').addEventListener('click', () => openItemModal('writeups', null));
+    $('#qa-project').addEventListener('click', () => openItemModal('projects', null));
+    $('#qa-hof').addEventListener('click', () => openItemModal('hof', null));
+    $('#qa-sync').addEventListener('click', () => openGithubSyncModal());
+    $('#qa-analytics').addEventListener('click', () => goTab('analytics'));
+    $$('[data-qa-edit]', panel).forEach((b) => b.addEventListener('click', () => {
+      const [col, id] = b.dataset.qaEdit.split(':');
+      const it = (DATA[col] || []).find((x) => x.id === id);
+      if (it) openItemModal(col, it);
+    }));
+
+    // Load live visits if telemetry key saved
+    const tel = getTelAuth();
+    if (tel?.url && tel?.key) {
+      telReq(tel.url, '/api/stats', tel.key).then((st) => {
+        const el = $('#dash-visits');
+        const lb = $('#dash-visits-lbl');
+        if (el) el.textContent = `${st.totals?.visits24h || 0} / ${st.totals?.visits30d || 0}`;
+        if (lb && st.totals?.suspicious24h > 0) lb.innerHTML = `<span class="c-red">⚠ ${st.totals.suspicious24h} FLOOD ALERTS</span>`;
+      }).catch(() => {
+        const lb = $('#dash-visits-lbl');
+        if (lb) lb.textContent = 'KEY EXPIRED — OPEN ANALYTICS';
+      });
+    } else {
+      const lb = $('#dash-visits-lbl');
+      if (lb) lb.textContent = 'CLICK ANALYTICS TO CONNECT';
+      $('#dash-visits-card').style.cursor = 'pointer';
+      $('#dash-visits-card').addEventListener('click', () => goTab('analytics'));
+    }
+
+    // Load live GitHub Actions deploy runs
+    try {
+      const headers = { Accept: 'application/vnd.github+json' };
+      if (MODE === 'github' && GH.token) headers.Authorization = `Bearer ${GH.token}`;
+      const r = await fetch(`https://api.github.com/repos/${repoSlug}/actions/runs?per_page=3`, { headers });
+      if (!r.ok) throw new Error(`GitHub HTTP ${r.status}`);
+      const j = await r.json();
+      const runs = j.workflow_runs || [];
+      const box = $('#dash-deploys');
+      if (!box) return;
+      if (!runs.length) { box.innerHTML = '<p style="color:var(--dim)">No workflow runs yet.</p>'; return; }
+      box.innerHTML = runs.map((run) => {
+        const running = run.status !== 'completed';
+        const ok = run.conclusion === 'success';
+        const pillCls = running ? 'pill-run' : ok ? 'pill-pub' : 'pill-draft';
+        const pillTxt = running ? run.status.toUpperCase() : (run.conclusion || 'DONE').toUpperCase();
+        const msg = (run.head_commit?.message || run.display_title || '').split('\n')[0];
+        return `<div class="deploy-row">
+          <div class="deploy-info">
+            <div class="deploy-title">${esc(run.name || 'Workflow')}</div>
+            <div class="deploy-meta">${esc(msg.slice(0, 68))} · ${fmtTs(run.created_at)}</div>
+          </div>
+          <a href="${esc(run.html_url)}" target="_blank" rel="noopener" class="pill ${pillCls}">${pillTxt}</a>
+        </div>`;
+      }).join('');
+    } catch (err) {
+      const box = $('#dash-deploys');
+      if (box) box.innerHTML = `<p class="c-red" style="font-size:13px">${esc(err.message)}</p>`;
+    }
   }
 
   // ------------------------------------------------------------ PROFILE
@@ -760,6 +971,7 @@
           <p>${m.desc}</p>
         </div>
         <div class="panel-actions">
+          ${col === 'projects' ? `<button type="button" class="btn btn-cyan btn-sm" id="sync-gh-btn"><i class="fa-brands fa-github"></i> SYNC GITHUB REPOS</button>` : ''}
           <button type="button" class="btn btn-pac btn-sm" id="add-btn"><i class="fa-solid fa-plus"></i> ADD ${m.singular}</button>
         </div>
       </div>
@@ -768,6 +980,7 @@
         : `<div class="maze-box empty">${ghostSVG(COLORS.fright, 44)}<br>NO ${m.title} YET<br><span style="font-size:8px">CLICK "ADD ${m.singular}" TO CREATE ONE</span></div>`}`;
 
     $('#add-btn').addEventListener('click', () => openItemModal(col, null));
+    $('#sync-gh-btn')?.addEventListener('click', () => openGithubSyncModal());
     $$('[data-edit]', panel).forEach((b) => b.addEventListener('click', () => {
       const item = items.find((x) => x.id === b.dataset.edit);
       if (item) openItemModal(col, item);
@@ -917,7 +1130,29 @@
   function openItemModal(col, existing) {
     const m = COL_META[col];
     const isEdit = !!existing;
+    const isPost = col === 'writeups' || col === 'projects';
+    const draftKey = isPost ? `pm_draft_${col}_${existing?.id || 'new'}` : null;
+    let savedDraft = null;
+    if (draftKey) {
+      try { savedDraft = JSON.parse(localStorage.getItem(draftKey) || 'null'); } catch { savedDraft = null; }
+    }
+
     openModal(`${isEdit ? 'EDIT' : 'ADD'} ${m.singular}`, `
+      ${savedDraft ? `<div class="draft-banner" id="draft-banner">
+        <span><i class="fa-solid fa-floppy-disk"></i> Unsaved auto-saved draft found (${fmtTs(savedDraft._ts)}).</span>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn btn-pac btn-sm" id="restore-draft">RESTORE</button>
+          <button type="button" class="btn btn-red btn-sm" id="discard-draft">DISCARD</button>
+        </div>
+      </div>` : ''}
+      ${isPost ? `<div class="editor-top-bar">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <input type="file" id="import-md-inp" class="hidden-file" accept=".md,.markdown,text/markdown,text/plain">
+          <button type="button" class="btn btn-cyan btn-sm" id="import-md-btn"><i class="fa-solid fa-file-import"></i> IMPORT .MD</button>
+          <span style="font-size:12px;color:var(--dim)">Supports Obsidian/YAML frontmatter · Drag &amp; drop or paste images</span>
+        </div>
+        <span class="autosave-lbl" id="autosave-status"></span>
+      </div>` : ''}
       <form id="item-form">
         ${itemFormFields(col, existing || {})}
         <div class="modal-foot">
@@ -926,8 +1161,73 @@
         </div>
       </form>`);
     const bodyEl = $('#modal-body');
+    const formEl = $('#item-form');
+
+    const scheduleDraftSave = () => {
+      if (!draftKey) return;
+      clearTimeout(DRAFT_TIMER);
+      DRAFT_TIMER = setTimeout(() => {
+        const fd = new FormData(formEl);
+        const snap = { _ts: Date.now() };
+        for (const [k, v] of fd.entries()) {
+          if (k === 'published' || k === 'featured') continue;
+          snap[k] = v;
+        }
+        snap.published = Boolean(formEl.published?.checked);
+        snap.featured = Boolean(formEl.featured?.checked);
+        try {
+          localStorage.setItem(draftKey, JSON.stringify(snap));
+          const lbl = $('#autosave-status');
+          if (lbl) lbl.textContent = `AUTO-SAVED ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+        } catch { /* ignore */ }
+      }, 1200);
+    };
+
+    const applyObjToForm = (obj) => {
+      for (const [k, v] of Object.entries(obj)) {
+        if (k === '_ts') continue;
+        const inp = formEl.elements[k];
+        if (!inp) continue;
+        if (inp.type === 'checkbox') inp.checked = Boolean(v);
+        else if (k === 'tags' && Array.isArray(v)) inp.value = v.join(', ');
+        else inp.value = String(v ?? '');
+      }
+      if (obj.cover && formEl.elements.image && !formEl.elements.cover) {
+        formEl.elements.image.value = obj.cover;
+      }
+    };
+
+    if (savedDraft) {
+      $('#restore-draft')?.addEventListener('click', () => {
+        applyObjToForm(savedDraft);
+        $('#draft-banner')?.remove();
+        toast('DRAFT RESTORED!');
+      });
+      $('#discard-draft')?.addEventListener('click', () => {
+        localStorage.removeItem(draftKey);
+        $('#draft-banner')?.remove();
+        toast('DRAFT DISCARDED');
+      });
+    }
+
+    if (isPost) {
+      const mdInp = $('#import-md-inp');
+      $('#import-md-btn')?.addEventListener('click', () => mdInp.click());
+      mdInp?.addEventListener('change', async () => {
+        const f = mdInp.files[0];
+        if (!f) return;
+        const parsed = parseMarkdownFile(await f.text(), f.name);
+        applyObjToForm(parsed);
+        scheduleDraftSave();
+        toast(`IMPORTED ${f.name}`);
+        mdInp.value = '';
+      });
+      formEl.addEventListener('input', scheduleDraftSave);
+      formEl.addEventListener('change', scheduleDraftSave);
+    }
+
     bindUploadFields(bodyEl);
-    bindMdEditors(bodyEl);
+    bindMdEditors(bodyEl, isPost ? scheduleDraftSave : null);
     const rng = bodyEl.querySelector('input[type="range"][name="level"]');
     if (rng) rng.addEventListener('input', () => { $('#lv-out').textContent = rng.value + '%'; });
     $$('[data-icon-pick]', bodyEl).forEach((b) => b.addEventListener('click', () => {
@@ -936,7 +1236,7 @@
       if (!plat.value.trim()) plat.value = b.dataset.platPick;
     }));
 
-    $('#item-form').addEventListener('submit', async (e) => {
+    formEl.addEventListener('submit', async (e) => {
       e.preventDefault();
       const form = e.target;
       const fd = new FormData(form);
@@ -945,7 +1245,7 @@
         if (k === 'published' || k === 'featured') continue;
         payload[k] = v;
       }
-      if (col === 'writeups' || col === 'projects') {
+      if (isPost) {
         payload.published = form.published.checked;
         payload.featured = form.featured.checked;
       }
@@ -964,15 +1264,123 @@
           if (MODE === 'local') DATA[col].unshift(created);
           savedToast('CREATED!');
         }
+        if (draftKey) { clearTimeout(DRAFT_TIMER); localStorage.removeItem(draftKey); }
         closeModal();
         renderNav();
-        renderCollection($('#panel'), col);
+        if (TAB === 'dashboard') renderDashboard($('#panel'));
+        else renderCollection($('#panel'), col);
       } catch (err) {
         toast(err.message, true);
       } finally {
         btn.disabled = false;
       }
     });
+  }
+
+  // ------------------------------------------------------------ SYNC GITHUB REPOS
+  async function openGithubSyncModal() {
+    const defaultUser = (MODE === 'github' && GH.repo ? GH.repo.split('/')[0] : '') || 'yut3ev';
+    openModal('SYNC GITHUB REPOS', `
+      <form id="gh-sync-search" class="block-form">
+        <input type="text" id="gh-sync-user" value="${esc(defaultUser)}" placeholder="GitHub username" required>
+        <button type="submit" class="btn btn-cyan btn-sm"><i class="fa-solid fa-rotate"></i> FETCH REPOS</button>
+      </form>
+      <div id="gh-sync-body"><p style="color:var(--dim);font-size:13px">Loading repositories...</p></div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-red btn-sm" data-close-modal>CLOSE</button>
+        <button type="button" class="btn btn-pac btn-sm" id="gh-sync-import" disabled><i class="fa-solid fa-download"></i> IMPORT SELECTED</button>
+      </div>`);
+
+    let fetched = [];
+    const existingUrls = new Set((DATA.projects || []).map((p) => String(p.github || '').replace(/\/+$/, '').toLowerCase()));
+
+    const loadRepos = async (user) => {
+      const box = $('#gh-sync-body');
+      const impBtn = $('#gh-sync-import');
+      impBtn.disabled = true;
+      box.innerHTML = '<p style="color:var(--dim);font-size:13px">Fetching public repos...</p>';
+      try {
+        const headers = { Accept: 'application/vnd.github+json' };
+        if (MODE === 'github' && GH.token) headers.Authorization = `Bearer ${GH.token}`;
+        const r = await fetch(`https://api.github.com/users/${encodeURIComponent(user)}/repos?sort=updated&per_page=30`, { headers });
+        if (!r.ok) throw new Error(`GitHub HTTP ${r.status}`);
+        fetched = (await r.json()).filter((repo) => !repo.fork);
+        if (!fetched.length) {
+          box.innerHTML = '<p style="color:var(--dim)">No public non-fork repositories found.</p>';
+          return;
+        }
+        box.innerHTML = `<div class="repo-list">${fetched.map((repo, idx) => {
+          const exists = existingUrls.has(String(repo.html_url || '').replace(/\/+$/, '').toLowerCase());
+          return `<label class="repo-item ${exists ? 'exists' : ''}">
+            <input type="checkbox" class="repo-chk" value="${idx}" ${exists ? 'disabled' : ''}>
+            <div class="repo-info">
+              <div class="repo-name"><span>${esc(repo.name)}</span>${exists ? '<span class="pill pill-pub">ALREADY ADDED</span>' : ''}</div>
+              <div class="repo-desc">${esc(repo.description || 'No description')}</div>
+              <div class="repo-meta">
+                ${repo.language ? `<span>${esc(repo.language)}</span>` : ''}
+                <span>★ ${repo.stargazers_count || 0}</span>
+                <span>Updated ${esc((repo.pushed_at || '').slice(0, 10))}</span>
+              </div>
+            </div>
+          </label>`;
+        }).join('')}</div>`;
+        $$('.repo-chk', box).forEach((chk) => chk.addEventListener('change', () => {
+          impBtn.disabled = !$$('.repo-chk:checked', box).length;
+        }));
+      } catch (err) {
+        box.innerHTML = `<p class="c-red">${esc(err.message)}</p>`;
+      }
+    };
+
+    $('#gh-sync-search').addEventListener('submit', (e) => {
+      e.preventDefault();
+      loadRepos($('#gh-sync-user').value.trim());
+    });
+    $('#gh-sync-import').addEventListener('click', async () => {
+      const idxs = $$('.repo-chk:checked', $('#gh-sync-body')).map((c) => Number(c.value));
+      if (!idxs.length) return;
+      const btn = $('#gh-sync-import');
+      btn.disabled = true;
+      try {
+        const itemsToAdd = idxs.map((i) => {
+          const r = fetched[i];
+          const tags = [r.language, ...(r.topics || [])].filter(Boolean).slice(0, 8);
+          return {
+            title: r.name,
+            summary: r.description || `Open-source project on GitHub (${r.language || 'code'}).`,
+            content: `## Overview\n\n${r.description || ''}\n\n- **Language:** ${r.language || 'N/A'}\n- **Stars:** ${r.stargazers_count || 0}\n- **Repository:** [${r.full_name}](${r.html_url})${r.homepage ? `\n- **Live Demo:** [${r.homepage}](${r.homepage})` : ''}\n`,
+            tags,
+            image: '',
+            github: r.html_url,
+            demo: r.homepage || '',
+            date: (r.pushed_at || new Date().toISOString()).slice(0, 10),
+            featured: (r.stargazers_count || 0) >= 3,
+            published: true,
+          };
+        });
+        if (MODE === 'local') {
+          for (const it of itemsToAdd) {
+            const created = await localApi('/api/admin/projects', { method: 'POST', body: it });
+            DATA.projects.unshift(created);
+          }
+        } else {
+          for (const it of itemsToAdd) {
+            DATA.projects.unshift({ id: uuid(), ...cleanItem('projects', it) });
+          }
+          await ghSaveSite(`chore(admin): sync ${itemsToAdd.length} GitHub repos`);
+        }
+        closeModal();
+        renderNav();
+        if (TAB === 'projects') renderCollection($('#panel'), 'projects');
+        else if (TAB === 'dashboard') renderDashboard($('#panel'));
+        savedToast(`IMPORTED ${itemsToAdd.length} REPO(S)!`);
+      } catch (err) {
+        toast(err.message, true);
+        btn.disabled = false;
+      }
+    });
+
+    loadRepos(defaultUser);
   }
 
   // ------------------------------------------------------------ ANALYTICS & SECURITY (CLOUDFLARE WORKER)
@@ -1107,10 +1515,10 @@
       </div>
 
       <div class="stat-cards">
-        <div class="maze-box stat-card" style="--stat-c:${COLORS.pac}"><i class="fa-solid fa-eye"></i><b>${t.totalVisits || 0}</b><span>TOTAL VISITS</span></div>
-        <div class="maze-box stat-card" style="--stat-c:${COLORS.inky}"><i class="fa-solid fa-clock"></i><b>${t.visits24h || 0}</b><span>LAST 24 HOURS</span></div>
-        <div class="maze-box stat-card" style="--stat-c:#3dff7a"><i class="fa-solid fa-users"></i><b>${t.uniqueIps24h || 0} / ${t.uniqueIpsTotal || 0}</b><span>UNIQUE IPS (24H / ALL)</span></div>
-        <div class="maze-box stat-card" style="--stat-c:${COLORS.blinky}"><i class="fa-solid fa-triangle-exclamation"></i><b>${t.suspicious24h || 0}</b><span>FLOOD ALERTS (24H)</span></div>
+        <div class="maze-box stat-card" style="--stat-c:${COLORS.inky}"><i class="fa-solid fa-clock"></i><b>${t.visits24h || 0}</b><span>TODAY (24H)</span></div>
+        <div class="maze-box stat-card" style="--stat-c:${COLORS.pinky}"><i class="fa-solid fa-calendar-week"></i><b>${t.visits7d || 0}</b><span>LAST 7 DAYS</span></div>
+        <div class="maze-box stat-card" style="--stat-c:${COLORS.pac}"><i class="fa-solid fa-calendar-days"></i><b>${t.visits30d ?? t.totalVisits ?? 0}</b><span>LAST 30 DAYS</span></div>
+        <div class="maze-box stat-card" style="--stat-c:${t.suspicious24h ? COLORS.blinky : '#3dff7a'}"><i class="fa-solid fa-shield-halved"></i><b>${t.uniqueIps24h || 0} · ${t.suspicious24h || 0}</b><span>UNIQUE IPS · ALERTS</span></div>
       </div>
 
       ${(stats.alerts || []).length ? `
@@ -1133,11 +1541,17 @@
         </table></div>
       </div>` : ''}
 
-      <div class="two-col">
+      <div class="three-col">
         <div class="maze-box panel-card">
           <h2><i class="fa-solid fa-file-lines"></i> TOP PAGES (7D)</h2>
           ${(stats.topPages || []).length
             ? stats.topPages.map((p) => `<div class="bar-row"><span title="${esc(p.path)}"><code>${esc(p.path)}</code></span><b>${p.hits}</b></div>`).join('')
+            : '<p style="color:var(--dim)">No data yet.</p>'}
+        </div>
+        <div class="maze-box panel-card">
+          <h2><i class="fa-solid fa-share-from-square"></i> TOP REFERRERS (7D)</h2>
+          ${(stats.topReferrers || []).length
+            ? stats.topReferrers.map((rf) => `<div class="bar-row"><span title="${esc(rf.referrer)}">${esc(rf.referrer)}</span><b>${rf.hits}</b></div>`).join('')
             : '<p style="color:var(--dim)">No data yet.</p>'}
         </div>
         <div class="maze-box panel-card">
@@ -1151,19 +1565,20 @@
       <div class="maze-box panel-card">
         <h2><i class="fa-solid fa-network-wired"></i> TOP VISITOR IPS (24H)</h2>
         <div class="adm-table-wrap"><table class="adm-table">
-          <thead><tr><th>REAL IP</th><th>LOCATION</th><th>ASN / ISP</th><th>HITS</th><th>FLOOD</th><th>LAST SEEN</th><th>ACTION</th></tr></thead>
+          <thead><tr><th>REAL IP</th><th>LOCATION</th><th>ASN / ISP</th><th>HITS</th><th>REQ/MIN</th><th>FLOOD</th><th>LAST SEEN</th><th>ACTION</th></tr></thead>
           <tbody>
             ${(stats.topIps || []).length ? stats.topIps.map((x) => `<tr>
               <td><code>${esc(x.ip)}</code></td>
               <td>${esc([x.country, x.city].filter(Boolean).join(', ') || '—')}</td>
               <td class="ua-cell" title="${esc(x.org || '')}">${x.asn ? `AS${esc(x.asn)} ` : ''}${esc(x.org || '—')}</td>
               <td><b>${x.hits}</b></td>
+              <td><span class="${(x.rpm || 0) >= 15 ? 'rpm-hot' : ''}">${x.rpm || 0}/m</span></td>
               <td>${x.suspicious ? `<span class="pill status-flood">${x.suspicious}</span>` : '0'}</td>
               <td>${fmtTs(x.last_ts)}</td>
               <td>${blockedSet.has(x.ip)
                 ? `<button type="button" class="btn btn-sm btn-cyan" data-unblock="${esc(x.ip)}">UNBLOCK</button>`
                 : `<button type="button" class="btn btn-sm btn-red" data-block="${esc(x.ip)}">BLOCK</button>`}</td>
-            </tr>`).join('') : '<tr><td colspan="7" style="color:var(--dim)">No visits recorded yet.</td></tr>'}
+            </tr>`).join('') : '<tr><td colspan="8" style="color:var(--dim)">No visits recorded yet.</td></tr>'}
           </tbody>
         </table></div>
       </div>
