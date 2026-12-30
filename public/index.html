@@ -10,9 +10,10 @@
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="application/rss+xml" title="yutaev RSS" href="/rss.xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Press+Start+2P&family=VT323&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
   <link rel="stylesheet" href="/css/style.css">
@@ -35,18 +36,26 @@
     <div class="container hud-top">
       <div class="hud-cell"><span class="blink c-red">1UP</span><b id="score">00</b></div>
       <div class="hud-cell"><span>HIGH SCORE</span><b id="hiscore">000000</b></div>
-      <div class="hud-cell"><span class="c-cyan">CREDIT</span><b id="lives" class="lives"></b></div>
+      <div class="hud-cell hud-tools-cell">
+        <div class="hud-tools">
+          <button type="button" id="sfx-btn" class="hud-btn" title="Sound SFX" aria-label="Toggle sound"><i class="fa-solid fa-volume-high"></i></button>
+          <button type="button" id="lang-btn" class="hud-btn" title="Switch Language" aria-label="Toggle language">AR</button>
+          <button type="button" id="ach-btn" class="hud-btn hud-ach" title="Achievements" aria-label="Achievements"><i class="fa-solid fa-trophy"></i><em id="ach-count">0/7</em></button>
+        </div>
+        <b id="lives" class="lives"></b>
+      </div>
     </div>
     <nav class="container nav">
       <a href="/" class="brand" aria-label="Home"><span class="pac" style="--s:22px"></span><span id="brand-name">YUTAEV</span></a>
       <button class="nav-toggle" id="nav-toggle" aria-label="Menu"><span></span><span></span><span></span></button>
       <ul class="nav-links" id="nav-links">
-        <li><a href="/">HOME</a></li>
-        <li><a href="/about">ABOUT</a></li>
-        <li><a href="/writeups">WRITEUPS</a></li>
-        <li><a href="/projects">PROJECTS</a></li>
-        <li><a href="/certificates">CERTS</a></li>
-        <li><a href="/play" class="nav-play">PLAY</a></li>
+        <li><a href="/" data-i18n="nav_home">HOME</a></li>
+        <li><a href="/about" data-i18n="nav_about">ABOUT</a></li>
+        <li><a href="/writeups" data-i18n="nav_writeups">WRITEUPS</a></li>
+        <li><a href="/projects" data-i18n="nav_projects">PROJECTS</a></li>
+        <li><a href="/hof" data-i18n="nav_hof">HOF</a></li>
+        <li><a href="/certificates" data-i18n="nav_certs">CERTS</a></li>
+        <li><a href="/play" class="nav-play" data-i18n="nav_play">PLAY</a></li>
       </ul>
     </nav>
   </header>
@@ -56,11 +65,15 @@
   <footer class="footer" id="footer"></footer>
 
   <div id="toast" class="toast" role="status"></div>
+  <div id="ach-pop" class="ach-pop" hidden role="status" aria-live="polite"></div>
+  <div id="ach-modal" class="lightbox ach-modal" hidden></div>
   <div id="lightbox" class="lightbox" hidden><img alt=""><button aria-label="Close">✕</button></div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
   <script src="/js/sprites.js"></script>
+  <script src="/js/sfx.js"></script>
+  <script src="/js/achievements.js"></script>
   <script src="/js/intermission.js"></script>
   <script src="/js/game.js"></script>
   <script src="/js/app.js"></script>

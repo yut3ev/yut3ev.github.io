@@ -1,4 +1,4 @@
-/* Pac-Man portfolio — SPA front-end */
+/* Pac-Man portfolio — SPA front-end (yutaev) */
 (function () {
   const { ghostSVG, fruitSVG, FRUITS, COLORS } = window.PacSprites;
   const app = document.getElementById('app');
@@ -6,8 +6,68 @@
   let SITE = null;
   let RAW_DATA = null;
   let STATIC_MODE = false;
-  const calcReadTime = (md) => Math.max(1, Math.round(String(md || '').split(/\s+/).filter(Boolean).length / 200));
-  const parseMd = (md) => (window.marked ? window.marked.parse(String(md || ''), { gfm: true }) : `<pre>${esc(md || '')}</pre>`);
+  let LANG = localStorage.getItem('pm_lang') === 'ar' ? 'ar' : 'en';
+
+  // ------------------------------------------------------------ i18n
+  const I18N = {
+    en: {
+      nav_home: 'HOME', nav_about: 'ABOUT', nav_writeups: 'WRITEUPS', nav_projects: 'PROJECTS',
+      nav_hof: 'HOF', nav_certs: 'CERTS', nav_play: 'PLAY',
+      p1_ready: 'PLAYER 1 · READY!', press_start: '▶ PRESS START', insert_coin: 'INSERT COIN',
+      cv: 'CV', char_select: '— CHARACTER SELECT —', player: 'PLAYER', cls: 'CLASS',
+      region: 'REGION', writeups: 'WRITEUPS', bonus_items: 'BONUS ITEMS',
+      scoreboard: 'SCOREBOARD', latest_writeups: 'LATEST WRITEUPS', projects: 'PROJECTS',
+      hof_title: 'HALL OF FAME', certs: 'CERTIFICATES', skills: 'SKILLS',
+      view_all: 'VIEW ALL ▸', contact_title: 'INSERT COIN<br>TO CONTINUE',
+      contact_desc: "Got a security assessment, a bug bounty collaboration or an incident that needs investigating? Let's talk.",
+      about_me: 'ABOUT ME', download_cv: 'DOWNLOAD CV', email_me: 'EMAIL ME',
+      power_ups: 'POWER-UPS', experience: 'EXPERIENCE',
+      writeups_desc: 'Bug bounty reports, CTF walkthroughs and DFIR investigations. Each ghost colour is a category.',
+      projects_desc: "Tools, research and things I've built. Every project is a new level.",
+      hof_desc: 'Hall of Fame recognitions, CVEs and responsible vulnerability disclosures.',
+      certs_desc: 'Bonus items collected along the way.',
+      play_title: 'ARCADE MODE', play_desc: 'Take a break from hunting bugs — hunt some ghosts instead.',
+      play_hint: 'ARROWS / WASD TO MOVE · SWIPE ON MOBILE<br>P = PAUSE · ENTER = START / RESTART',
+      search_ph: 'search the maze...', all: 'ALL', clear: '✕ CLEAR',
+      no_writeups: 'NO WRITEUPS YET', no_projects: 'NO PROJECTS YET', no_certs: 'NO BONUS ITEMS YET',
+      no_hof: 'NO HALL OF FAME ENTRIES YET', no_results: 'NO GHOSTS FOUND<br>TRY ANOTHER SEARCH',
+      back_to: '◂ BACK TO', min_read: 'MIN READ', prev: '◂ PREVIOUS', next: 'NEXT ▸',
+      source: 'SOURCE', live_demo: 'LIVE DEMO', verify: 'VERIFY ▸', view_pdf: 'VIEW PDF',
+      view_report: 'ADVISORY ▸', share: 'SHARE', copy_link: 'COPY LINK', copied: 'LINK COPIED!',
+      related: 'RELATED WRITEUPS', comments: 'COMMENTS',
+      game_over: 'GAME OVER', eaten_msg: 'THIS PAGE WAS EATEN BY A GHOST',
+      continue_q: 'CONTINUE?', continue_btn: '▶ CONTINUE', map: '— MAP —',
+    },
+    ar: {
+      nav_home: 'الرئيسية', nav_about: 'عني', nav_writeups: 'المقالات', nav_projects: 'المشاريع',
+      nav_hof: 'لوحة الشرف', nav_certs: 'الشهادات', nav_play: 'العب',
+      p1_ready: 'اللاعب 1 · جاهز!', press_start: '▶ ابدأ التصفح', insert_coin: 'تواصل معي',
+      cv: 'السيرة الذاتية', char_select: '— بيانات اللاعب —', player: 'الاسم', cls: 'التخصص',
+      region: 'الموقع', writeups: 'المقالات', bonus_items: 'الشهادات',
+      scoreboard: 'لوحة النتائج', latest_writeups: 'أحدث المقالات والرايتبس', projects: 'المشاريع',
+      hof_title: 'لوحة الشرف والثغرات', certs: 'الشهادات', skills: 'المهارات',
+      view_all: 'عرض الكل ◂', contact_title: 'مستعد للتحدي الجاي؟<br>خلينا نتكلم',
+      contact_desc: 'عندك فحص أمني، تعاون في Bug Bounty، أو حادثة سيبرانية محتاجة تحقيق رقمي؟ ابعتلي رسالة.',
+      about_me: 'نبذة عني', download_cv: 'تحميل الـ CV', email_me: 'راسلني',
+      power_ups: 'المهارات والتقنيات', experience: 'الخبرات',
+      writeups_desc: 'تقارير ثغرات، شروحات CTF، وتحقيقات رقمية DFIR. يدعم المقالات بالعربي والإنجليزي تلقائياً.',
+      projects_desc: 'أدوات وسكريبتات ومشاريع أمنية قمت ببنائها.',
+      hof_desc: 'الشركات والمنصات التي كرّمت تقاريري الأمنية وثغرات الـ CVE.',
+      certs_desc: 'الشهادات الاحترافية التي حصلت عليها في المجال.',
+      play_title: 'وضع الأركيد', play_desc: 'خد استراحة من صيد الثغرات واصطاد الأشباح في باك مان.',
+      play_hint: 'الأسهم أو WASD للتحرك · السحب على الموبايل<br>P = إيقاف مؤقت · ENTER = بداية / إعادة',
+      search_ph: 'ابحث في الموقع...', all: 'الكل', clear: '✕ مسح',
+      no_writeups: 'لا توجد مقالات بعد', no_projects: 'لا توجد مشاريع بعد', no_certs: 'لا توجد شهادات بعد',
+      no_hof: 'لا توجد سجلات في لوحة الشرف بعد', no_results: 'لا توجد نتائج مطابقة<br>جرّب بحثاً آخر',
+      back_to: '▸ العودة إلى', min_read: 'دقيقة قراءة', prev: '▸ السابق', next: 'التالي ◂',
+      source: 'الكود', live_demo: 'معاينة', verify: 'تحقق ◂', view_pdf: 'عرض PDF',
+      view_report: 'التقرير ◂', share: 'مشاركة', copy_link: 'نسخ الرابط', copied: 'تم نسخ الرابط!',
+      related: 'مقالات مشابهة', comments: 'التعليقات',
+      game_over: 'انتهت اللعبة', eaten_msg: 'الصفحة دي غير موجودة',
+      continue_q: 'العودة للرئيسية؟', continue_btn: '▶ الرئيسية', map: '— الفهرس —',
+    },
+  };
+  const t = (k) => (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k;
 
   // ------------------------------------------------------------ utils
   const $ = (s, r = document) => r.querySelector(s);
@@ -17,19 +77,30 @@
   const iconCls = (c) => (/^[a-z0-9 -]+$/i.test(c || '') ? c : 'fa-solid fa-link');
   const pad = (n, l = 6) => String(n).padStart(l, '0');
   const byDate = (a, b) => String(b.date || '').localeCompare(String(a.date || ''));
+  const calcReadTime = (md) => Math.max(1, Math.round(String(md || '').split(/\s+/).filter(Boolean).length / 200));
+  const parseMd = (md) => (window.marked ? window.marked.parse(String(md || ''), { gfm: true }) : `<pre>${esc(md || '')}</pre>`);
+  const isArabic = (s) => {
+    const str = String(s || '');
+    const ar = (str.match(/[\u0600-\u06FF]/g) || []).length;
+    const en = (str.match(/[A-Za-z]/g) || []).length;
+    return ar > 0 && ar >= en * 0.25;
+  };
   const fmtDate = (d) => {
     if (!d) return '';
     const x = new Date(d);
-    return isNaN(x) ? esc(d) : x.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: '2-digit' }).toUpperCase();
+    if (isNaN(x)) return esc(d);
+    return x.toLocaleDateString(LANG === 'ar' ? 'ar-EG' : 'en-US', { year: 'numeric', month: 'short', day: '2-digit' }).toUpperCase();
   };
   const CATS = { 'Bug Bounty': COLORS.blinky, CTF: COLORS.inky, DFIR: COLORS.clyde, Research: COLORS.pinky };
   const catColor = (c) => CATS[c] || COLORS.pac;
+  const SEV_COLORS = { Critical: '#ff2b2b', High: '#ff7a33', Medium: COLORS.pac, Low: '#3dff7a', Info: COLORS.inky };
+  const sevColor = (s) => SEV_COLORS[s] || COLORS.pac;
   const slug = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
   const lvl = (i) => `LEVEL ${String(i + 1).padStart(2, '0')}`;
 
   function toast(msg) {
-    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200);
+    const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200);
   }
   async function getJSON(url) {
     const r = await fetch(url, { credentials: 'same-origin' });
@@ -39,16 +110,18 @@
 
   // ------------------------------------------------------------ partials
   const socialLinks = (list = SITE.socials) => list.map((s) =>
-    `<a class="social" href="${safeUrl(s.url)}" target="_blank" rel="noopener me" title="${esc(s.platform)}" aria-label="${esc(s.platform)}"><i class="${iconCls(s.icon)}"></i></a>`).join('');
+    `<a class="social" href="${safeUrl(s.url)}" target="_blank" rel="noopener me" title="${esc(s.platform)}" aria-label="${esc(s.platform)}"><i class="${iconCls(s.icon)}"></i></a>`).join('')
+    + `<a class="social" href="/rss.xml" target="_blank" rel="noopener" title="RSS Feed" aria-label="RSS Feed"><i class="fa-solid fa-rss"></i></a>`;
 
-  const secHead = (title, color, link, linkText = 'VIEW ALL ▸') => `
+  const secHead = (title, color, link, linkText = t('view_all')) => `
     <div class="sec-head reveal">${ghostSVG(color, 28)}<h2>${title}</h2><span class="dots-line"></span>${link ? `<a href="${link}">${linkText}</a>` : ''}</div>`;
 
   const ghostRow = (size = 30) => [COLORS.blinky, COLORS.pinky, COLORS.inky, COLORS.clyde].map((c) => ghostSVG(c, size, 'left')).join('');
 
   function writeupCard(w) {
     const c = catColor(w.category);
-    return `<a class="card reveal" href="/writeups/${encodeURIComponent(w.slug)}" style="--accent:${c}">
+    const rtl = isArabic(w.title + ' ' + w.summary);
+    return `<a class="card reveal ${rtl ? 'rtl' : ''}" ${rtl ? 'dir="rtl"' : ''} href="/writeups/${encodeURIComponent(w.slug)}" style="--accent:${c}">
       ${w.cover ? `<div class="card-img"><img src="${esc(w.cover)}" alt="" loading="lazy"></div>` : ''}
       <div class="card-body">
         <div class="card-meta"><span class="badge">${ghostSVG(c, 12)} ${esc(w.category || 'WRITEUP')}</span>
@@ -56,8 +129,8 @@
           ${w.platform ? `<span class="meta-dim">${esc(w.platform)}</span>` : ''}</div>
         <h3>${esc(w.title)}</h3>
         <p>${esc(w.summary)}</p>
-        ${(w.tags || []).length ? `<div class="tags">${w.tags.slice(0, 5).map((t) => `<span class="tag">#${esc(t)}</span>`).join('')}</div>` : ''}
-        <div class="card-foot"><span>${fmtDate(w.date)}</span><span>${w.readTime || 1} MIN READ</span></div>
+        ${(w.tags || []).length ? `<div class="tags">${w.tags.slice(0, 5).map((tg) => `<span class="tag">#${esc(tg)}</span>`).join('')}</div>` : ''}
+        <div class="card-foot"><span>${fmtDate(w.date)}</span><span>${w.readTime || 1} ${t('min_read')}</span></div>
       </div>
       <div class="eat-track"><span class="eat-pac pac" style="--s:16px"></span></div>
     </a>`;
@@ -66,17 +139,43 @@
   function projectCard(p, i) {
     const colors = [COLORS.pac, COLORS.inky, COLORS.pinky, COLORS.clyde, COLORS.blinky];
     const c = colors[i % colors.length];
-    return `<a class="card reveal" href="/projects/${encodeURIComponent(p.slug)}" style="--accent:${c}">
+    const rtl = isArabic(p.title + ' ' + p.summary);
+    return `<a class="card reveal ${rtl ? 'rtl' : ''}" ${rtl ? 'dir="rtl"' : ''} href="/projects/${encodeURIComponent(p.slug)}" style="--accent:${c}">
       ${p.image ? `<div class="card-img"><img src="${esc(p.image)}" alt="" loading="lazy"></div>` : ''}
       <div class="card-body">
         <div class="card-level"><span>${lvl(i)}</span>${p.featured ? '<span>★ FEATURED</span>' : ''}</div>
         <h3>${esc(p.title)}</h3>
         <p>${esc(p.summary)}</p>
-        ${(p.tags || []).length ? `<div class="tags">${p.tags.slice(0, 6).map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
+        ${(p.tags || []).length ? `<div class="tags">${p.tags.slice(0, 6).map((tg) => `<span class="tag">${esc(tg)}</span>`).join('')}</div>` : ''}
         <div class="card-foot"><span>${fmtDate(p.date)}</span><span>${p.github ? '<i class="fa-brands fa-github"></i> ' : ''}${p.demo ? '<i class="fa-solid fa-arrow-up-right-from-square"></i>' : ''}</span></div>
       </div>
       <div class="eat-track"><span class="eat-pac pac" style="--s:16px"></span></div>
     </a>`;
+  }
+
+  function hofCard(h) {
+    const c = sevColor(h.severity);
+    const sevCls = `sev-${slug(h.severity || 'medium')}`;
+    const rtl = isArabic(h.title + ' ' + h.notes);
+    return `<div class="card hof-card reveal ${rtl ? 'rtl' : ''}" ${rtl ? 'dir="rtl"' : ''} style="--accent:${c}">
+      <div class="hof-top">
+        <div class="hof-logo">${h.logo ? `<img src="${esc(h.logo)}" alt="${esc(h.company)}">` : ghostSVG(c, 28)}</div>
+        <div>
+          <div class="hof-company">${esc(h.company || 'Program')}</div>
+          <div class="hof-badges">
+            ${h.severity ? `<span class="sev ${sevCls}">${esc(h.severity)}</span>` : ''}
+            ${h.cve ? `<span class="cve-pill">${esc(h.cve)}</span>` : ''}
+            ${h.bounty ? `<span class="bounty-pill">${esc(h.bounty)}</span>` : ''}
+          </div>
+        </div>
+      </div>
+      <h3>${esc(h.title || '')}</h3>
+      ${h.notes ? `<p class="hof-notes">${esc(h.notes)}</p>` : ''}
+      <div class="hof-foot">
+        <span>${fmtDate(h.date)}</span>
+        ${h.url ? `<a class="btn btn-sm btn-cyan" href="${safeUrl(h.url)}" target="_blank" rel="noopener">${t('view_report')}</a>` : ''}
+      </div>
+    </div>`;
   }
 
   function certCard(c, i) {
@@ -90,8 +189,8 @@
       <div class="cert-issuer">${esc(c.issuer)}</div>
       <div class="cert-date">${fmtDate(c.date)}${c.credentialId ? ` · ID ${esc(c.credentialId)}` : ''}</div>
       <div class="cert-actions">
-        ${c.url ? `<a class="btn btn-sm btn-pink" href="${safeUrl(c.url)}" target="_blank" rel="noopener">VERIFY ▸</a>` : ''}
-        ${isPdf ? `<a class="btn btn-sm btn-cyan" href="${esc(c.image)}" target="_blank" rel="noopener">VIEW PDF</a>` : ''}
+        ${c.url ? `<a class="btn btn-sm btn-pink" href="${safeUrl(c.url)}" target="_blank" rel="noopener">${t('verify')}</a>` : ''}
+        ${isPdf ? `<a class="btn btn-sm btn-cyan" href="${esc(c.image)}" target="_blank" rel="noopener">${t('view_pdf')}</a>` : ''}
       </div>
     </div>`;
   }
@@ -124,8 +223,8 @@
     return `<section class="section container" id="contact">
       <div class="maze-box contact reveal">
         <div class="ghost-row">${ghostRow(34)}</div>
-        <h2>INSERT COIN<br>TO CONTINUE</h2>
-        <p>Got a security assessment, a bug bounty collaboration or an incident that needs investigating? Let's talk.</p>
+        <h2>${t('contact_title')}</h2>
+        <p>${t('contact_desc')}</p>
         ${s.email ? `<a class="btn btn-pac" href="mailto:${esc(s.email)}"><i class="fa-solid fa-envelope"></i> ${esc(s.email)}</a>` : ''}
         <div class="socials">${socialLinks()}</div>
       </div></section>`;
@@ -134,14 +233,14 @@
   function charCard() {
     const s = SITE.settings;
     return `<div class="maze-box char-card">
-      <p class="label">— CHARACTER SELECT —</p>
+      <p class="label">${t('char_select')}</p>
       <div class="char-avatar">${s.avatar ? `<img src="${esc(s.avatar)}" alt="${esc(s.name)}">` : '<span class="pac"></span>'}</div>
       <ul class="char-stats">
-        <li><span>PLAYER</span><span>${esc(s.name)}</span></li>
-        <li><span>CLASS</span><span>${esc(s.title)}</span></li>
-        ${s.location ? `<li><span>REGION</span><span>${esc(s.location)}</span></li>` : ''}
-        <li><span>WRITEUPS</span><span>${SITE.writeups.length}</span></li>
-        <li><span>BONUS ITEMS</span><span>${SITE.certificates.length}</span></li>
+        <li><span>${t('player')}</span><span>${esc(s.name)}</span></li>
+        <li><span>${t('cls')}</span><span>${esc(s.title)}</span></li>
+        ${s.location ? `<li><span>${t('region')}</span><span>${esc(s.location)}</span></li>` : ''}
+        <li><span>${t('writeups')}</span><span>${SITE.writeups.length}</span></li>
+        <li><span>${t('bonus_items')}</span><span>${SITE.certificates.length}</span></li>
       </ul>
       <div class="ghost-row">${ghostRow(28)}</div>
     </div>`;
@@ -154,20 +253,21 @@
     const latest = [...writeups.filter((w) => w.featured), ...writeups.filter((w) => !w.featured)].slice(0, 3);
     const projects = [...SITE.projects].sort(byDate);
     const featured = [...projects.filter((p) => p.featured), ...projects.filter((p) => !p.featured)].slice(0, 3);
+    const hof = [...(SITE.hof || [])].sort(byDate).slice(0, 3);
 
     app.innerHTML = `
     <section class="hero container">
       <div class="hero-grid">
         <div class="hero-text">
-          <p class="p1">PLAYER 1 · READY!</p>
+          <p class="p1">${t('p1_ready')}</p>
           <h1 class="hero-name">${esc(s.name)}</h1>
           <p class="hero-role">&gt; <span id="typed"></span><span class="caret">█</span></p>
           <p class="hero-tagline">${esc(s.tagline)}</p>
           ${s.available ? `<p class="status"><span class="pellet-live"></span>${esc(s.availableText)}</p><br>` : ''}
           <div class="hero-cta">
-            <a class="btn btn-pac" href="/writeups">▶ PRESS START</a>
-            <a class="btn btn-cyan" href="#contact">INSERT COIN</a>
-            ${s.resume ? `<a class="btn btn-pink" href="${esc(s.resume)}" target="_blank" rel="noopener"><i class="fa-solid fa-file-arrow-down"></i> CV</a>` : ''}
+            <a class="btn btn-pac" href="/writeups" id="hero-start">${t('press_start')}</a>
+            <a class="btn btn-cyan" href="#contact">${t('insert_coin')}</a>
+            ${s.resume ? `<a class="btn btn-pink" href="${esc(s.resume)}" target="_blank" rel="noopener"><i class="fa-solid fa-file-arrow-down"></i> ${t('cv')}</a>` : ''}
           </div>
           <div class="socials">${socialLinks()}</div>
         </div>
@@ -177,51 +277,58 @@
     </section>
 
     <section class="section container">
-      ${secHead('SCOREBOARD', COLORS.clyde)}
+      ${secHead(t('scoreboard'), COLORS.clyde)}
       <div class="scoreboard">
-        ${[[SITE.writeups.length, 'WRITEUPS', COLORS.blinky], [SITE.projects.length, 'PROJECTS', COLORS.pinky], [SITE.certificates.length, 'CERTIFICATES', COLORS.inky], [SITE.skills.length, 'SKILLS', COLORS.clyde]]
+        ${[[SITE.writeups.length, t('writeups'), COLORS.blinky], [SITE.projects.length, t('projects'), COLORS.pinky], [(SITE.hof || []).length, t('hof_title'), COLORS.inky], [SITE.certificates.length, t('certs'), COLORS.clyde]]
           .map(([n, l, c]) => `<div class="maze-box score-box reveal">${ghostSVG(c, 30)}<b data-count="${n}">0</b><span>${l}</span></div>`).join('')}
       </div>
     </section>
 
     <section class="section container">
-      ${secHead('LATEST WRITEUPS', COLORS.blinky, '/writeups')}
-      ${latest.length ? `<div class="grid">${latest.map(writeupCard).join('')}</div>` : emptyMsg('NO WRITEUPS YET')}
+      ${secHead(t('latest_writeups'), COLORS.blinky, '/writeups')}
+      ${latest.length ? `<div class="grid">${latest.map(writeupCard).join('')}</div>` : emptyMsg(t('no_writeups'))}
     </section>
 
     <section class="section container">
-      ${secHead('PROJECTS', COLORS.pinky, '/projects')}
-      ${featured.length ? `<div class="grid">${featured.map(projectCard).join('')}</div>` : emptyMsg('NO PROJECTS YET')}
+      ${secHead(t('projects'), COLORS.pinky, '/projects')}
+      ${featured.length ? `<div class="grid">${featured.map(projectCard).join('')}</div>` : emptyMsg(t('no_projects'))}
     </section>
 
+    ${hof.length ? `<section class="section container">
+      ${secHead(t('hof_title'), COLORS.clyde, '/hof')}
+      <div class="grid">${hof.map(hofCard).join('')}</div>
+    </section>` : ''}
+
     ${SITE.certificates.length ? `<section class="section container">
-      ${secHead('BONUS ITEMS', COLORS.inky, '/certificates')}
+      ${secHead(t('certs'), COLORS.inky, '/certificates')}
       <div class="grid">${SITE.certificates.slice(0, 3).map(certCard).join('')}</div>
     </section>` : ''}
 
     ${contactBlock()}`;
 
+    $('#hero-start')?.addEventListener('click', () => window.PacSfx?.start());
     live.push(new window.Intermission($('#intermission')));
     typeRoles(s.roles && s.roles.length ? s.roles : [s.title]);
   }
 
   function viewAbout() {
     const s = SITE.settings;
+    const rtl = isArabic(s.about || '');
     app.innerHTML = `
-    <section class="container page-head"><h1>${ghostSVG(COLORS.pac, 34)} ABOUT ME</h1><p>${esc(s.tagline)}</p></section>
+    <section class="container page-head"><h1>${ghostSVG(COLORS.pac, 34)} ${t('about_me')}</h1><p>${esc(s.tagline)}</p></section>
     <section class="section container" style="padding-top:30px">
       <div class="about-grid">
-        <div class="maze-box about-text prose reveal">${SITE.aboutHtml}
+        <div class="maze-box about-text prose reveal ${rtl ? 'rtl' : ''}" ${rtl ? 'dir="rtl"' : ''}>${SITE.aboutHtml}
           <div class="post-links">
-            ${s.resume ? `<a class="btn btn-pac" href="${esc(s.resume)}" target="_blank" rel="noopener"><i class="fa-solid fa-file-arrow-down"></i> DOWNLOAD CV</a>` : ''}
-            ${s.email ? `<a class="btn btn-cyan" href="mailto:${esc(s.email)}"><i class="fa-solid fa-envelope"></i> EMAIL ME</a>` : ''}
+            ${s.resume ? `<a class="btn btn-pac" href="${esc(s.resume)}" target="_blank" rel="noopener"><i class="fa-solid fa-file-arrow-down"></i> ${t('download_cv')}</a>` : ''}
+            ${s.email ? `<a class="btn btn-cyan" href="mailto:${esc(s.email)}"><i class="fa-solid fa-envelope"></i> ${t('email_me')}</a>` : ''}
           </div>
         </div>
         ${charCard()}
       </div>
     </section>
-    ${SITE.skills.length ? `<section class="section container">${secHead('POWER-UPS', COLORS.inky)}${skillsBlock()}</section>` : ''}
-    ${SITE.experience.length ? `<section class="section container">${secHead('EXPERIENCE', COLORS.blinky)}${experienceBlock()}</section>` : ''}
+    ${SITE.skills.length ? `<section class="section container">${secHead(t('power_ups'), COLORS.inky)}${skillsBlock()}</section>` : ''}
+    ${SITE.experience.length ? `<section class="section container">${secHead(t('experience'), COLORS.blinky)}${experienceBlock()}</section>` : ''}
     ${contactBlock()}`;
   }
 
@@ -234,12 +341,12 @@
     const cats = ['ALL', ...new Set(all.map((w) => w.category).filter(Boolean))];
 
     app.innerHTML = `
-    <section class="container page-head"><h1>${ghostSVG(COLORS.blinky, 34)} WRITEUPS</h1>
-      <p>Bug bounty reports, CTF walkthroughs and DFIR investigations. Each ghost colour is a category.</p></section>
+    <section class="container page-head"><h1>${ghostSVG(COLORS.blinky, 34)} ${t('nav_writeups')}</h1>
+      <p>${t('writeups_desc')}</p></section>
     <section class="container">
       <div class="filters" id="filters">
-        ${cats.map((c) => `<button class="chip" data-cat="${esc(c)}" style="--accent:${c === 'ALL' ? COLORS.pac : catColor(c)}">${c === 'ALL' ? '<span class="pac" style="--s:12px"></span>' : ghostSVG(catColor(c), 14)} ${esc(c).toUpperCase()}</button>`).join('')}
-        <label class="search"><i class="fa-solid fa-magnifying-glass" style="color:var(--pac)"></i><input id="q" placeholder="search the maze..." autocomplete="off"></label>
+        ${cats.map((c) => `<button class="chip" data-cat="${esc(c)}" style="--accent:${c === 'ALL' ? COLORS.pac : catColor(c)}">${c === 'ALL' ? '<span class="pac" style="--s:12px"></span>' : ghostSVG(catColor(c), 14)} ${esc(c === 'ALL' ? t('all') : c.toUpperCase())}</button>`).join('')}
+        <label class="search"><i class="fa-solid fa-magnifying-glass" style="color:var(--pac)"></i><input id="q" placeholder="${t('search_ph')}" autocomplete="off"></label>
       </div>
       <div id="tag-info"></div>
       <div id="list"></div>
@@ -251,12 +358,12 @@
       const list = all.filter((w) => (cat === 'ALL' || w.category === cat)
         && (!tag || (w.tags || []).includes(tag))
         && (!ql || [w.title, w.summary, w.platform, ...(w.tags || [])].join(' ').toLowerCase().includes(ql)));
-      $('#tag-info').innerHTML = tag ? `<p style="margin:-10px 0 20px">Filtered by tag <span class="tag">#${esc(tag)}</span> <a href="#" id="clear-tag" style="font-family:var(--pixel);font-size:8px;margin-left:8px">✕ CLEAR</a></p>` : '';
-      $('#list').innerHTML = list.length ? `<div class="grid">${list.map(writeupCard).join('')}</div>` : emptyMsg('NO GHOSTS FOUND<br>TRY ANOTHER SEARCH');
+      $('#tag-info').innerHTML = tag ? `<p style="margin:-10px 0 20px"><span class="tag">#${esc(tag)}</span> <a href="#" id="clear-tag" style="font-family:var(--pixel);font-size:8px;margin-inline-start:8px">${t('clear')}</a></p>` : '';
+      $('#list').innerHTML = list.length ? `<div class="grid">${list.map(writeupCard).join('')}</div>` : emptyMsg(t('no_results'));
       const ct = $('#clear-tag'); if (ct) ct.onclick = (e) => { e.preventDefault(); tag = ''; history.replaceState(null, '', '/writeups'); draw(); };
       reveal();
     };
-    $('#filters').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) { cat = b.dataset.cat; draw(); } });
+    $('#filters').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) { window.PacSfx?.click(); cat = b.dataset.cat; draw(); } });
     $('#q').addEventListener('input', (e) => { q = e.target.value; draw(); });
     draw();
   }
@@ -264,18 +371,82 @@
   function viewProjects() {
     const list = [...SITE.projects].sort(byDate);
     app.innerHTML = `
-    <section class="container page-head"><h1>${ghostSVG(COLORS.pinky, 34)} PROJECTS</h1><p>Tools, research and things I've built. Every project is a new level.</p></section>
+    <section class="container page-head"><h1>${ghostSVG(COLORS.pinky, 34)} ${t('projects')}</h1><p>${t('projects_desc')}</p></section>
     <section class="section container" style="padding-top:30px">
-      ${list.length ? `<div class="grid">${list.map(projectCard).join('')}</div>` : emptyMsg('NO PROJECTS YET')}
+      ${list.length ? `<div class="grid">${list.map(projectCard).join('')}</div>` : emptyMsg(t('no_projects'))}
     </section>`;
+  }
+
+  function viewHof() {
+    const all = [...(SITE.hof || [])].sort(byDate);
+    let sev = 'ALL';
+    let q = '';
+    const sevs = ['ALL', ...new Set(all.map((h) => h.severity).filter(Boolean))];
+    app.innerHTML = `
+    <section class="container page-head"><h1>${ghostSVG(COLORS.clyde, 34)} ${t('hof_title')}</h1><p>${t('hof_desc')}</p></section>
+    <section class="container">
+      ${all.length ? `
+      <div class="filters" id="hof-filters">
+        ${sevs.map((s) => `<button class="chip" data-sev="${esc(s)}" style="--accent:${s === 'ALL' ? COLORS.pac : sevColor(s)}">${esc(s === 'ALL' ? t('all') : s.toUpperCase())}</button>`).join('')}
+        <label class="search"><i class="fa-solid fa-magnifying-glass" style="color:var(--pac)"></i><input id="hof-q" placeholder="${t('search_ph')}" autocomplete="off"></label>
+      </div>` : ''}
+      <div id="hof-list"></div>
+    </section>`;
+    const draw = () => {
+      $$('.chip', app).forEach((b) => b.classList.toggle('on', b.dataset.sev === sev));
+      const ql = q.toLowerCase();
+      const list = all.filter((h) => (sev === 'ALL' || h.severity === sev)
+        && (!ql || [h.company, h.title, h.cve, h.bounty, h.notes].join(' ').toLowerCase().includes(ql)));
+      $('#hof-list').innerHTML = list.length ? `<div class="grid">${list.map(hofCard).join('')}</div>` : emptyMsg(all.length ? t('no_results') : t('no_hof'));
+      reveal();
+    };
+    $('#hof-filters')?.addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) { window.PacSfx?.click(); sev = b.dataset.sev; draw(); } });
+    $('#hof-q')?.addEventListener('input', (e) => { q = e.target.value; draw(); });
+    draw();
   }
 
   function viewCerts() {
     app.innerHTML = `
-    <section class="container page-head"><h1>${fruitSVG(0, 36)} CERTIFICATES</h1><p>Bonus items collected along the way.</p></section>
+    <section class="container page-head"><h1>${fruitSVG(0, 36)} ${t('certs')}</h1><p>${t('certs_desc')}</p></section>
     <section class="section container" style="padding-top:30px">
-      ${SITE.certificates.length ? `<div class="grid">${SITE.certificates.map(certCard).join('')}</div>` : emptyMsg('NO BONUS ITEMS YET')}
+      ${SITE.certificates.length ? `<div class="grid">${SITE.certificates.map(certCard).join('')}</div>` : emptyMsg(t('no_certs'))}
     </section>`;
+  }
+
+  function getRelatedWriteups(current) {
+    const curTags = new Set((current.tags || []).map((x) => x.toLowerCase()));
+    return SITE.writeups
+      .filter((w) => w.slug !== current.slug)
+      .map((w) => {
+        let score = 0;
+        if (current.category && w.category === current.category) score += 2;
+        for (const tg of (w.tags || [])) if (curTags.has(tg.toLowerCase())) score += 1;
+        return { w, score };
+      })
+      .sort((a, b) => b.score - a.score || String(b.w.date || '').localeCompare(String(a.w.date || '')))
+      .slice(0, 3)
+      .map((x) => x.w);
+  }
+
+  function mountGiscus(container) {
+    const s = SITE.settings || {};
+    if (!container || !s.giscusEnabled || !s.giscusRepo || !s.giscusRepoId || !s.giscusCategoryId) return;
+    const sc = document.createElement('script');
+    sc.src = 'https://giscus.app/client.js';
+    sc.async = true;
+    sc.crossOrigin = 'anonymous';
+    sc.setAttribute('data-repo', s.giscusRepo);
+    sc.setAttribute('data-repo-id', s.giscusRepoId);
+    sc.setAttribute('data-category', s.giscusCategory || 'General');
+    sc.setAttribute('data-category-id', s.giscusCategoryId);
+    sc.setAttribute('data-mapping', 'pathname');
+    sc.setAttribute('data-strict', '0');
+    sc.setAttribute('data-reactions-enabled', '1');
+    sc.setAttribute('data-emit-metadata', '0');
+    sc.setAttribute('data-input-position', 'top');
+    sc.setAttribute('data-theme', 'dark_high_contrast');
+    sc.setAttribute('data-lang', LANG === 'ar' ? 'ar' : 'en');
+    container.appendChild(sc);
   }
 
   async function viewPost(kind, slugParam) {
@@ -291,13 +462,20 @@
       try { item = await getJSON(`/api/${kind}/${encodeURIComponent(slugParam)}`); } catch (e) { return view404(); }
     }
     const isW = kind === 'writeups';
+    if (isW) window.PacAch?.unlock('first_blood');
     const c = isW ? catColor(item.category) : COLORS.pac;
     const cover = isW ? item.cover : item.image;
+    const postRtl = isArabic((item.title || '') + ' ' + (item.summary || '') + ' ' + String(item.content || '').slice(0, 200));
+    const shareUrl = encodeURIComponent(location.href);
+    const shareTitle = encodeURIComponent(`${item.title} — ${SITE.settings.siteName || 'yutaev'}`);
+    const related = isW ? getRelatedWriteups(item) : [];
+    const showGiscus = isW && SITE.settings.giscusEnabled && SITE.settings.giscusRepo && SITE.settings.giscusRepoId && SITE.settings.giscusCategoryId;
+
     document.title = `${item.title} — ${SITE.settings.siteName || SITE.settings.name}`;
     app.innerHTML = `
     <article class="container">
-      <a class="back" href="/${kind}">◂ BACK TO ${kind.toUpperCase()}</a>
-      <header class="maze-box post-head" style="--accent:${c}">
+      <a class="back" href="/${kind}">${t('back_to')} ${isW ? t('nav_writeups') : t('nav_projects')}</a>
+      <header class="maze-box post-head ${postRtl ? 'rtl' : ''}" ${postRtl ? 'dir="rtl"' : ''} style="--accent:${c}">
         <div class="card-meta">
           ${isW ? `<span class="badge">${ghostSVG(c, 12)} ${esc(item.category || 'WRITEUP')}</span>` : `<span class="badge">${ghostSVG(COLORS.pinky, 12)} PROJECT</span>`}
           ${item.difficulty ? `<span class="diff diff-${slug(item.difficulty)}">${esc(item.difficulty)}</span>` : ''}
@@ -308,33 +486,67 @@
         ${item.summary ? `<p class="summary">${esc(item.summary)}</p>` : ''}
         <div class="post-meta">
           ${item.date ? `<span><i class="fa-regular fa-calendar"></i>${fmtDate(item.date)}</span>` : ''}
-          <span><i class="fa-regular fa-clock"></i>${item.readTime} MIN READ</span>
+          <span><i class="fa-regular fa-clock"></i>${item.readTime} ${t('min_read')}</span>
           <span><i class="fa-solid fa-user-secret"></i>${esc(SITE.settings.name)}</span>
         </div>
-        ${(item.tags || []).length ? `<div class="tags">${item.tags.map((t) => isW ? `<a class="tag" href="/writeups?tag=${encodeURIComponent(t)}">#${esc(t)}</a>` : `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
+        ${(item.tags || []).length ? `<div class="tags">${item.tags.map((tg) => isW ? `<a class="tag" href="/writeups?tag=${encodeURIComponent(tg)}">#${esc(tg)}</a>` : `<span class="tag">${esc(tg)}</span>`).join('')}</div>` : ''}
         ${!isW && (item.github || item.demo) ? `<div class="post-links">
-          ${item.github ? `<a class="btn btn-pac btn-sm" href="${safeUrl(item.github)}" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> SOURCE</a>` : ''}
-          ${item.demo ? `<a class="btn btn-cyan btn-sm" href="${safeUrl(item.demo)}" target="_blank" rel="noopener"><i class="fa-solid fa-play"></i> LIVE DEMO</a>` : ''}</div>` : ''}
+          ${item.github ? `<a class="btn btn-pac btn-sm" href="${safeUrl(item.github)}" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> ${t('source')}</a>` : ''}
+          ${item.demo ? `<a class="btn btn-cyan btn-sm" href="${safeUrl(item.demo)}" target="_blank" rel="noopener"><i class="fa-solid fa-play"></i> ${t('live_demo')}</a>` : ''}</div>` : ''}
       </header>
       ${cover ? `<div class="post-cover"><img src="${esc(cover)}" alt=""></div>` : ''}
       <div class="post-layout" id="post-layout">
-        <aside class="maze-box toc" id="toc"></aside>
-        <div class="prose" id="prose">${item.html}</div>
+        <aside class="maze-box toc ${postRtl ? 'rtl' : ''}" id="toc"></aside>
+        <div class="prose ${postRtl ? 'rtl' : ''}" ${postRtl ? 'dir="rtl"' : ''} id="prose">${item.html}</div>
       </div>
+
+      <div class="maze-box share-bar">
+        <span class="share-label"><i class="fa-solid fa-share-nodes"></i> ${t('share')}</span>
+        <div class="share-btns">
+          <button type="button" class="btn btn-sm btn-pac" id="copy-post-link"><i class="fa-solid fa-link"></i> ${t('copy_link')}</button>
+          <a class="btn btn-sm btn-cyan share-ext" href="https://twitter.com/intent/tweet?text=${shareTitle}&url=${shareUrl}" target="_blank" rel="noopener"><i class="fa-brands fa-x-twitter"></i> X</a>
+          <a class="btn btn-sm btn-pink share-ext" href="https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}" target="_blank" rel="noopener"><i class="fa-brands fa-linkedin-in"></i> LINKEDIN</a>
+          <a class="btn btn-sm btn-cyan share-ext" href="https://t.me/share/url?url=${shareUrl}&text=${shareTitle}" target="_blank" rel="noopener"><i class="fa-brands fa-telegram"></i> TELEGRAM</a>
+        </div>
+      </div>
+
       <nav class="post-nav">
-        ${item.older ? `<a class="maze-box prev" href="/${kind}/${encodeURIComponent(item.older.slug)}"><span>◂ PREVIOUS</span>${esc(item.older.title)}</a>` : '<span></span>'}
-        ${item.newer ? `<a class="maze-box next" href="/${kind}/${encodeURIComponent(item.newer.slug)}"><span>NEXT ▸</span>${esc(item.newer.title)}</a>` : ''}
+        ${item.older ? `<a class="maze-box prev" href="/${kind}/${encodeURIComponent(item.older.slug)}"><span>${t('prev')}</span>${esc(item.older.title)}</a>` : '<span></span>'}
+        ${item.newer ? `<a class="maze-box next" href="/${kind}/${encodeURIComponent(item.newer.slug)}"><span>${t('next')}</span>${esc(item.newer.title)}</a>` : ''}
       </nav>
+
+      ${related.length ? `<section class="related-sec">
+        ${secHead(t('related'), COLORS.pinky, '/writeups')}
+        <div class="grid">${related.map(writeupCard).join('')}</div>
+      </section>` : ''}
+
+      ${showGiscus ? `<section class="maze-box comments-box">
+        <h3><i class="fa-solid fa-comments"></i> ${t('comments')}</h3>
+        <div id="giscus-wrap"></div>
+      </section>` : ''}
     </article>`;
+
+    $('#copy-post-link')?.addEventListener('click', () => {
+      navigator.clipboard.writeText(location.href).then(() => {
+        window.PacSfx?.click();
+        window.PacAch?.unlock('sharer');
+        toast(t('copied'));
+      });
+    });
+    $$('.share-ext', app).forEach((el) => el.addEventListener('click', () => {
+      window.PacSfx?.click();
+      window.PacAch?.unlock('sharer');
+    }));
     enhanceProse($('#prose'));
     buildToc();
-    readProgress();
+    readProgress(isW);
+    if (showGiscus) mountGiscus($('#giscus-wrap'));
   }
 
   function viewPlay() {
     app.innerHTML = `
-    <section class="container page-head" style="text-align:center"><h1 style="justify-content:center"><span class="pac" style="--s:30px"></span> ARCADE MODE</h1>
-      <p style="margin:0 auto">Take a break from hunting bugs — hunt some ghosts instead.</p></section>
+    <section class="container page-head" style="text-align:center"><h1 style="justify-content:center"><span class="pac" style="--s:30px"></span> ${t('play_title')}</h1>
+      <p style="margin:0 auto">${t('play_desc')}</p></section>
     <section class="section container" style="padding-top:30px">
       <div class="maze-box play-wrap">
         <div class="play-hud"><span class="c-red">SCORE<b id="g-score">0</b></span><span class="c-cyan">HIGH<b id="g-best">0</b></span><span class="lives" id="g-lives"></span></div>
@@ -344,7 +556,7 @@
           <button class="down" data-d="down" aria-label="Down">▼</button><button class="right" data-d="right" aria-label="Right">▶</button>
         </div>
       </div>
-      <p class="play-hint">ARROWS / WASD TO MOVE · SWIPE ON MOBILE<br>P = PAUSE · ENTER = START / RESTART</p>
+      <p class="play-hint">${t('play_hint')}</p>
     </section>`;
     const game = new window.PacGame($('#game'), {
       onScore: (score, best, lives) => {
@@ -358,12 +570,12 @@
   }
 
   function view404() {
-    document.title = `GAME OVER — ${SITE.settings.name}`;
+    document.title = `GAME OVER — ${SITE.settings.siteName || 'yutaev'}`;
     app.innerHTML = `<section class="container gameover">
       <div class="ghost-row">${ghostRow(44)}</div>
-      <h1>GAME OVER</h1><p>THIS PAGE WAS EATEN BY A GHOST</p>
-      <p>CONTINUE? <span class="count" id="count">9</span></p>
-      <div><a class="btn btn-pac" href="/">▶ CONTINUE</a></div></section>`;
+      <h1>${t('game_over')}</h1><p>${t('eaten_msg')}</p>
+      <p>${t('continue_q')} <span class="count" id="count">9</span></p>
+      <div><a class="btn btn-pac" href="/">${t('continue_btn')}</a></div></section>`;
     let n = 9;
     const iv = setInterval(() => { n -= 1; const el = $('#count'); if (el) el.textContent = n; if (n <= 0) { clearInterval(iv); navigate('/'); } }, 1000);
     live.push({ destroy: () => clearInterval(iv) });
@@ -397,15 +609,25 @@
   function countUp(el) {
     if (el.dataset.done) return; el.dataset.done = 1;
     const to = Number(el.dataset.count) || 0; const t0 = performance.now();
-    const step = (t) => { const p = Math.min(1, (t - t0) / 900); el.textContent = pad(Math.round(to * p), 2); if (p < 1) requestAnimationFrame(step); };
+    const step = (ts) => { const p = Math.min(1, (ts - t0) / 900); el.textContent = pad(Math.round(to * p), 2); if (p < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
 
   function enhanceProse(root) {
     if (!root) return;
+    $$('p, h1, h2, h3, h4, li, blockquote', root).forEach((el) => {
+      if (!el.closest('pre')) el.setAttribute('dir', 'auto');
+    });
     $$('pre', root).forEach((pre) => {
+      pre.setAttribute('dir', 'ltr');
       const b = document.createElement('button'); b.className = 'copy-btn'; b.textContent = 'COPY';
-      b.onclick = () => { navigator.clipboard.writeText(pre.innerText.replace(/COPY$/, '').trim()).then(() => { b.textContent = 'COPIED!'; setTimeout(() => { b.textContent = 'COPY'; }, 1400); }); };
+      b.onclick = () => {
+        navigator.clipboard.writeText(pre.innerText.replace(/COPY$/, '').trim()).then(() => {
+          window.PacSfx?.click();
+          b.textContent = 'COPIED!';
+          setTimeout(() => { b.textContent = 'COPY'; }, 1400);
+        });
+      };
       pre.appendChild(b);
     });
     $$('a[href^="http"]', root).forEach((a) => { a.target = '_blank'; a.rel = 'noopener'; });
@@ -420,7 +642,7 @@
     if (hs.length < 2) { toc.remove(); $('#post-layout').classList.add('no-toc'); return; }
     const used = {};
     hs.forEach((h) => { let id = slug(h.textContent) || 'section'; if (used[id]) id += '-' + used[id]++; else used[id] = 1; h.id = id; });
-    toc.innerHTML = `<h4>— MAP —</h4>${hs.map((h) => `<a href="#${h.id}" class="${h.tagName.toLowerCase()}">${esc(h.textContent)}</a>`).join('')}`;
+    toc.innerHTML = `<h4>${t('map')}</h4>${hs.map((h) => `<a href="#${h.id}" class="${h.tagName.toLowerCase()}">${esc(h.textContent)}</a>`).join('')}`;
     toc.addEventListener('click', (e) => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); document.getElementById(a.getAttribute('href').slice(1))?.scrollIntoView({ behavior: 'smooth' }); });
     const links = $$('a', toc);
     const obs = new IntersectionObserver((ents) => ents.forEach((en) => {
@@ -430,27 +652,45 @@
     live.push({ destroy: () => obs.disconnect() });
   }
 
-  function readProgress() {
+  function readProgress(isWriteup = false) {
     const bar = $('#readbar'); const eat = $('.rb-eaten', bar); const pac = $('.rb-pac', bar);
     bar.hidden = false;
     const on = () => {
       const h = document.documentElement; const max = h.scrollHeight - h.clientHeight;
       const p = max > 0 ? Math.min(1, h.scrollTop / max) : 1;
       eat.style.width = (p * 100) + '%'; pac.style.left = `calc(${p * 100}% - ${p * 16}px)`;
+      if (isWriteup && p >= 0.94) window.PacAch?.unlock('bookworm');
     };
     on(); window.addEventListener('scroll', on, { passive: true });
     live.push({ destroy: () => { window.removeEventListener('scroll', on); bar.hidden = true; } });
   }
 
   // ------------------------------------------------------------ chrome
+  function applyLang() {
+    document.documentElement.lang = LANG;
+    document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
+    const lb = $('#lang-btn');
+    if (lb) lb.textContent = LANG === 'ar' ? 'EN' : 'AR';
+    $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  }
+  function updateSfxBtn() {
+    const b = $('#sfx-btn');
+    if (!b || !window.PacSfx) return;
+    const m = window.PacSfx.isMuted();
+    b.classList.toggle('muted', m);
+    b.innerHTML = `<i class="fa-solid ${m ? 'fa-volume-xmark' : 'fa-volume-high'}"></i>`;
+  }
   function updateHud() {
     const best = Number(localStorage.getItem('pm_best')) || 0;
     $('#score').textContent = pad(best, 2);
-    const hi = SITE.writeups.length * 1600 + SITE.projects.length * 800 + SITE.certificates.length * 400 + SITE.skills.length * 50;
+    const hi = SITE.writeups.length * 1600 + SITE.projects.length * 800 + (SITE.hof || []).length * 600 + SITE.certificates.length * 400 + SITE.skills.length * 50;
     $('#hiscore').textContent = pad(Math.max(hi, best));
+    window.PacAch?.updateCount();
   }
   function renderChrome() {
     const s = SITE.settings;
+    applyLang();
+    updateSfxBtn();
     const brandRaw = String(s.siteName || 'YUTAEV').trim().toUpperCase();
     const parts = brandRaw.split(/[\s.]+/).filter(Boolean);
     $('#brand-name').innerHTML = parts.length > 1 ? `${esc(parts[0])}<em>.</em>${esc(parts.slice(1).join(''))}` : esc(brandRaw);
@@ -461,7 +701,7 @@
       <div class="container footer-inner">
         <p>© ${new Date().getFullYear()} <b>${esc(s.siteName || s.name)}</b> · ${esc(s.name)}<br>${esc(s.footerText || '')}</p>
         <div class="socials">${socialLinks()}</div>
-        <p>CREDIT 01 · <a href="/play">PLAY ▸</a></p>
+        <p>CREDIT 01 · <a href="/play">${t('nav_play')} ▸</a></p>
       </div>`;
   }
 
@@ -473,6 +713,7 @@
     [/^\/writeups\/([^/]+)\/?$/, (s) => viewPost('writeups', s)],
     [/^\/projects\/?$/, viewProjects],
     [/^\/projects\/([^/]+)\/?$/, (s) => viewPost('projects', s)],
+    [/^\/hof\/?$/, viewHof],
     [/^\/certificates\/?$/, viewCerts],
     [/^\/play\/?$/, viewPlay],
   ];
@@ -492,6 +733,7 @@
       const href = a.getAttribute('href');
       a.classList.toggle('active', href === '/' ? p === '/' : p.startsWith(href));
     });
+    if (matched) window.PacAch?.trackPage(p);
     if (location.hash) setTimeout(() => document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }), 50);
     else window.scrollTo(0, 0);
     reveal();
@@ -505,23 +747,45 @@
     const a = e.target.closest('a');
     if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || a.target || a.hasAttribute('download')) return;
     const url = new URL(a.href, location.href);
-    if (url.origin !== location.origin || /^\/(admin|uploads|api)/.test(url.pathname) || /\.\w{2,4}$/.test(url.pathname)) return;
+    if (url.origin !== location.origin || /^\/(admin|uploads|api|rss\.xml|sitemap\.xml|robots\.txt)/.test(url.pathname) || /\.\w{2,4}$/.test(url.pathname)) return;
     if (url.pathname === location.pathname && url.search === location.search && url.hash) {
       e.preventDefault(); document.getElementById(url.hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }); return;
     }
-    e.preventDefault(); navigate(url.pathname + url.search + url.hash);
+    e.preventDefault(); window.PacSfx?.click(); navigate(url.pathname + url.search + url.hash);
   });
   window.addEventListener('popstate', render);
   $('#lightbox').addEventListener('click', () => { $('#lightbox').hidden = true; });
   $('#nav-toggle').addEventListener('click', () => $('#nav-links').classList.toggle('open'));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#lightbox').hidden = true; });
+  $('#sfx-btn').addEventListener('click', () => { window.PacSfx?.toggleMute(); updateSfxBtn(); });
+  $('#lang-btn').addEventListener('click', () => {
+    LANG = LANG === 'ar' ? 'en' : 'ar';
+    localStorage.setItem('pm_lang', LANG);
+    window.PacSfx?.click();
+    renderChrome();
+    render();
+  });
+  $('#ach-btn').addEventListener('click', () => window.PacAch?.openModal());
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      $('#lightbox').hidden = true;
+      const am = $('#ach-modal');
+      if (am) am.hidden = true;
+    }
+  });
 
-  // Konami code -> power pellet mode
+  // Konami code -> power pellet mode + secret achievement
   const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
   let kpos = 0;
   document.addEventListener('keydown', (e) => {
-    kpos = (e.key === KONAMI[kpos]) ? kpos + 1 : (e.key === KONAMI[0] ? 1 : 0);
-    if (kpos === KONAMI.length) { kpos = 0; document.body.classList.toggle('frightened'); toast(document.body.classList.contains('frightened') ? 'POWER PELLET ACTIVATED!' : 'GHOSTS RECOVERED'); }
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    kpos = (key === KONAMI[kpos]) ? kpos + 1 : (key === KONAMI[0] ? 1 : 0);
+    if (kpos === KONAMI.length) {
+      kpos = 0;
+      document.body.classList.toggle('frightened');
+      window.PacSfx?.pellet();
+      window.PacAch?.unlock('konami_master');
+      toast(document.body.classList.contains('frightened') ? 'POWER PELLET ACTIVATED!' : 'GHOSTS RECOVERED');
+    }
   });
 
   // boot screen (once per session)
@@ -558,6 +822,7 @@
           skills: raw.skills || [],
           experience: raw.experience || [],
           certificates: raw.certificates || [],
+          hof: raw.hof || [],
           projects: pubList(raw.projects),
           writeups: pubList(raw.writeups),
         };

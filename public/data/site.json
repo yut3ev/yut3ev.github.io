@@ -17,7 +17,13 @@
     "availableText": "Open for security assessments & bug bounty collaborations",
     "seoDescription": "yutaev — Muhamed Ashraf — Cyber Security Engineer, Bug Hunter & Digital Forensics Investigator. Writeups, projects and certificates.",
     "footerText": "Hack the planet — responsibly.",
-    "siteName": "yutaev"
+    "siteName": "yutaev",
+    "siteUrl": "https://yut3ev.github.io",
+    "giscusEnabled": true,
+    "giscusRepo": "yut3ev/yut3ev.github.io",
+    "giscusRepoId": "R_kgDOWoGy7w",
+    "giscusCategory": "General",
+    "giscusCategoryId": "DIC_kwDOWoGy784DOxxr"
   },
   "socials": [
     {
@@ -245,6 +251,32 @@
       "credentialId": "",
       "url": "",
       "image": ""
+    }
+  ],
+  "hof": [
+    {
+      "id": "fa0f1578-deae-4b38-90f5-b1c45d6f186f",
+      "company": "Example Corp",
+      "title": "Stored XSS to Account Takeover",
+      "cve": "CVE-2026-0001",
+      "severity": "High",
+      "bounty": "Hall of Fame",
+      "date": "2026-02-01",
+      "url": "",
+      "logo": "",
+      "notes": "Sample entry — edit or delete from /admin → Hall of Fame."
+    },
+    {
+      "id": "bc97ff95-a5cc-4346-aec9-8c4ee04c6507",
+      "company": "Bug Bounty Program",
+      "title": "IDOR in User Export Endpoint",
+      "cve": "",
+      "severity": "Medium",
+      "bounty": "Bounty Awarded",
+      "date": "2025-11-15",
+      "url": "",
+      "logo": "",
+      "notes": "Sample entry — edit or delete from /admin → Hall of Fame."
     }
   ]
 }

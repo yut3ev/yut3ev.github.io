@@ -20,17 +20,19 @@
     projects: ['title', 'slug', 'summary', 'content', 'tags', 'image', 'github', 'demo', 'date', 'featured', 'published'],
     writeups: ['title', 'slug', 'summary', 'content', 'category', 'platform', 'difficulty', 'tags', 'cover', 'date', 'featured', 'published'],
     certificates: ['title', 'issuer', 'date', 'credentialId', 'url', 'image'],
+    hof: ['company', 'title', 'cve', 'severity', 'bounty', 'date', 'url', 'logo', 'notes'],
     socials: ['platform', 'url', 'icon'],
     skills: ['name', 'category', 'level'],
     experience: ['role', 'company', 'period', 'description', 'url'],
   };
   const SLUGGED = new Set(['projects', 'writeups']);
-  const COLLECTIONS = ['projects', 'writeups', 'certificates', 'socials', 'skills', 'experience'];
+  const COLLECTIONS = ['projects', 'writeups', 'certificates', 'hof', 'socials', 'skills', 'experience'];
 
   const TABS = [
     { id: 'profile', label: 'PROFILE & TEXTS', icon: 'fa-solid fa-user-astronaut', color: COLORS.pac },
     { id: 'writeups', label: 'WRITEUPS', icon: 'fa-solid fa-skull-crossbones', color: COLORS.blinky, col: 'writeups' },
     { id: 'projects', label: 'PROJECTS', icon: 'fa-solid fa-code', color: COLORS.pinky, col: 'projects' },
+    { id: 'hof', label: 'HALL OF FAME', icon: 'fa-solid fa-shield-halved', color: COLORS.clyde, col: 'hof' },
     { id: 'certificates', label: 'CERTIFICATES', icon: 'fa-solid fa-award', color: COLORS.inky, col: 'certificates' },
     { id: 'socials', label: 'SOCIALS', icon: 'fa-solid fa-share-nodes', color: COLORS.clyde, col: 'socials' },
     { id: 'skills', label: 'SKILLS', icon: 'fa-solid fa-bolt', color: COLORS.pac, col: 'skills' },
@@ -229,12 +231,12 @@
       return { html: window.marked ? window.marked.parse(String(body?.markdown || ''), { gfm: true }) : `<pre>${esc(body?.markdown || '')}</pre>` };
     }
     if (url === '/api/admin/settings' && method === 'PUT') {
-      const allowed = ['siteName', 'name', 'title', 'roles', 'tagline', 'about', 'avatar', 'location', 'email', 'resume', 'available', 'availableText', 'seoDescription', 'footerText'];
+      const allowed = ['siteName', 'name', 'title', 'roles', 'tagline', 'about', 'avatar', 'location', 'email', 'resume', 'available', 'availableText', 'seoDescription', 'footerText', 'siteUrl', 'giscusEnabled', 'giscusRepo', 'giscusRepoId', 'giscusCategory', 'giscusCategoryId'];
       for (const k of allowed) {
         if (!(k in body)) continue;
         let v = body[k];
         if (k === 'roles') v = (Array.isArray(v) ? v : String(v || '').split('\n')).map((s) => String(s).trim()).filter(Boolean);
-        else if (k === 'available') v = Boolean(v);
+        else if (k === 'available' || k === 'giscusEnabled') v = Boolean(v);
         else v = String(v ?? '');
         DATA.settings[k] = v;
       }
@@ -464,8 +466,8 @@
             <button type="button" class="md-tool" data-ins="img" title="Upload & insert image"><i class="fa-solid fa-image"></i> IMG</button>
           </div>
         </div>
-        <textarea class="md-area" name="${name}" placeholder="Write using Markdown...">${esc(value)}</textarea>
-        <div class="md-preview prose" hidden></div>
+        <textarea class="md-area" name="${name}" dir="auto" placeholder="Write using Markdown (English or Arabic)...">${esc(value)}</textarea>
+        <div class="md-preview prose" dir="auto" hidden></div>
       </div>
     </div>`;
   }
@@ -537,6 +539,7 @@
     if (TAB === 'writeups') return renderCollection(panel, 'writeups');
     if (TAB === 'projects') return renderCollection(panel, 'projects');
     if (TAB === 'certificates') return renderCollection(panel, 'certificates');
+    if (TAB === 'hof') return renderCollection(panel, 'hof');
     if (TAB === 'socials') return renderCollection(panel, 'socials');
     if (TAB === 'skills') return renderCollection(panel, 'skills');
     if (TAB === 'experience') return renderCollection(panel, 'experience');
@@ -604,6 +607,31 @@
             <label>FOOTER TEXT</label>
             <input type="text" name="footerText" value="${esc(s.footerText)}">
           </div>
+          <div class="field span-2">
+            <label>SITE URL (FOR SEO / SITEMAP / RSS)</label>
+            <input type="url" name="siteUrl" value="${esc(s.siteUrl || 'https://yut3ev.github.io')}" placeholder="https://yut3ev.github.io">
+          </div>
+          <div class="field span-2">
+            <div class="check-row">
+              <label class="check"><input type="checkbox" name="giscusEnabled" ${s.giscusEnabled ? 'checked' : ''}> ENABLE GISCUS COMMENTS ON WRITEUPS</label>
+            </div>
+          </div>
+          <div class="field">
+            <label>GISCUS REPO</label>
+            <input type="text" name="giscusRepo" value="${esc(s.giscusRepo || '')}" placeholder="yut3ev/yut3ev.github.io">
+          </div>
+          <div class="field">
+            <label>GISCUS REPO ID</label>
+            <input type="text" name="giscusRepoId" value="${esc(s.giscusRepoId || '')}">
+          </div>
+          <div class="field">
+            <label>GISCUS CATEGORY</label>
+            <input type="text" name="giscusCategory" value="${esc(s.giscusCategory || 'General')}">
+          </div>
+          <div class="field">
+            <label>GISCUS CATEGORY ID</label>
+            <input type="text" name="giscusCategoryId" value="${esc(s.giscusCategoryId || '')}">
+          </div>
         </div>
         <div class="modal-foot">
           <button type="submit" class="btn btn-pac"><i class="fa-solid fa-floppy-disk"></i> SAVE PROFILE</button>
@@ -629,6 +657,12 @@
         about: fd.get('about'),
         seoDescription: fd.get('seoDescription'),
         footerText: fd.get('footerText'),
+        siteUrl: fd.get('siteUrl'),
+        giscusEnabled: e.target.giscusEnabled.checked,
+        giscusRepo: fd.get('giscusRepo'),
+        giscusRepoId: fd.get('giscusRepoId'),
+        giscusCategory: fd.get('giscusCategory'),
+        giscusCategoryId: fd.get('giscusCategoryId'),
       };
       const btn = e.target.querySelector('button[type="submit"]');
       btn.disabled = true;
@@ -648,6 +682,7 @@
     writeups: { title: 'WRITEUPS', singular: 'WRITEUP', color: COLORS.blinky, desc: 'Publish bug bounty reports, CTF walkthroughs, DFIR cases and research notes.' },
     projects: { title: 'PROJECTS', singular: 'PROJECT', color: COLORS.pinky, desc: 'Showcase your tools, scripts and security projects.' },
     certificates: { title: 'CERTIFICATES', singular: 'CERTIFICATE', color: COLORS.inky, desc: 'Manage your certifications and upload certificate images or PDFs.' },
+    hof: { title: 'HALL OF FAME', singular: 'ENTRY', color: COLORS.clyde, desc: 'Bug Bounty Hall of Fame recognitions, CVEs and responsible disclosures.' },
     socials: { title: 'SOCIAL LINKS', singular: 'SOCIAL LINK', color: COLORS.clyde, desc: 'Links shown in the hero, contact box and footer.' },
     skills: { title: 'SKILLS', singular: 'SKILL', color: COLORS.pac, desc: 'Power-up bars displayed on your About page.' },
     experience: { title: 'EXPERIENCE', singular: 'EXPERIENCE', color: COLORS.inky, desc: 'High-score timeline displayed on your About page.' },
@@ -676,6 +711,10 @@
         : `<div class="item-icon-box"><i class="fa-solid ${/\.pdf$/i.test(item.image || '') ? 'fa-file-pdf' : 'fa-award'}"></i></div>`;
       title = item.title || 'Untitled';
       meta = `<span>${esc(item.issuer || '')}</span>${item.date ? `<span>· ${esc(item.date)}</span>` : ''}`;
+    } else if (col === 'hof') {
+      lead = item.logo ? `<img class="item-thumb" src="${esc(item.logo)}" alt="">` : `<div class="item-icon-box">${ghostSVG(COLORS.clyde, 22)}</div>`;
+      title = `${item.company || 'Program'} — ${item.title || 'Finding'}`;
+      meta = `${item.severity ? `<span class="pill pill-draft">${esc(item.severity)}</span>` : ''}${item.cve ? `<span class="pill pill-cat">${esc(item.cve)}</span>` : ''}${item.bounty ? `<span>${esc(item.bounty)}</span>` : ''}${item.date ? `<span>· ${esc(item.date)}</span>` : ''}`;
     } else if (col === 'socials') {
       const cls = /^[a-z0-9 -]+$/i.test(item.icon || '') ? item.icon : 'fa-solid fa-link';
       lead = `<div class="item-icon-box"><i class="${cls}"></i></div>`;
@@ -809,6 +848,23 @@
         <div class="field"><label>CREDENTIAL ID</label><input type="text" name="credentialId" value="${esc(item.credentialId)}"></div>
         <div class="field"><label>VERIFICATION URL</label><input type="url" name="url" value="${esc(item.url)}" placeholder="https://..."></div>
         <div class="span-2">${uploadField({ name: 'image', label: 'CERTIFICATE IMAGE OR PDF', value: item.image || '', accept: 'image/*,.pdf,application/pdf' })}</div>
+      </div>`;
+    }
+    if (col === 'hof') {
+      return `<div class="form-grid">
+        <div class="field"><label>COMPANY / PROGRAM</label><input type="text" name="company" value="${esc(item.company)}" required placeholder="Google, Meta, HackerOne..."></div>
+        <div class="field"><label>SEVERITY</label>
+          <select name="severity">
+            ${['Critical', 'High', 'Medium', 'Low', 'Info'].map((sv) => `<option value="${sv}" ${(item.severity || 'High') === sv ? 'selected' : ''}>${sv}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field span-2"><label>VULNERABILITY / FINDING TITLE</label><input type="text" name="title" value="${esc(item.title)}" required placeholder="Stored XSS, IDOR, RCE..."></div>
+        <div class="field"><label>CVE (OPTIONAL)</label><input type="text" name="cve" value="${esc(item.cve)}" placeholder="CVE-2026-XXXX"></div>
+        <div class="field"><label>REWARD / RECOGNITION</label><input type="text" name="bounty" value="${esc(item.bounty)}" placeholder="Hall of Fame / Bounty Awarded"></div>
+        <div class="field"><label>DATE</label><input type="date" name="date" value="${esc(item.date || today)}"></div>
+        <div class="field"><label>ADVISORY / REPORT URL</label><input type="url" name="url" value="${esc(item.url)}" placeholder="https://..."></div>
+        <div class="span-2">${uploadField({ name: 'logo', label: 'COMPANY LOGO (OPTIONAL)', value: item.logo || '', accept: 'image/*' })}</div>
+        <div class="field span-2"><label>NOTES</label><textarea name="notes" rows="3" dir="auto" placeholder="Short summary of impact or acknowledgement...">${esc(item.notes)}</textarea></div>
       </div>`;
     }
     if (col === 'socials') {

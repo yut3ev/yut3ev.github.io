@@ -30,13 +30,15 @@ const FIELDS = {
   projects: ['title', 'slug', 'summary', 'content', 'tags', 'image', 'github', 'demo', 'date', 'featured', 'published'],
   writeups: ['title', 'slug', 'summary', 'content', 'category', 'platform', 'difficulty', 'tags', 'cover', 'date', 'featured', 'published'],
   certificates: ['title', 'issuer', 'date', 'credentialId', 'url', 'image'],
+  hof: ['company', 'title', 'cve', 'severity', 'bounty', 'date', 'url', 'logo', 'notes'],
   socials: ['platform', 'url', 'icon'],
   skills: ['name', 'category', 'level'],
   experience: ['role', 'company', 'period', 'description', 'url'],
 };
 const SLUGGED = new Set(['projects', 'writeups']);
 const SETTINGS_FIELDS = ['siteName', 'name', 'title', 'roles', 'tagline', 'about', 'avatar', 'location', 'email', 'resume',
-  'available', 'availableText', 'seoDescription', 'footerText'];
+  'available', 'availableText', 'seoDescription', 'footerText',
+  'siteUrl', 'giscusEnabled', 'giscusRepo', 'giscusRepoId', 'giscusCategory', 'giscusCategoryId'];
 
 // ---------------------------------------------------------------- helpers
 const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -135,6 +137,7 @@ app.get('/api/site', (req, res) => {
     skills: db.skills,
     experience: db.experience,
     certificates: db.certificates,
+    hof: db.hof,
     projects: publicList(db.projects),
     writeups: publicList(db.writeups),
   });
@@ -190,7 +193,7 @@ app.put('/api/admin/settings', requireAdmin, (req, res) => {
     if (!(k in req.body)) continue;
     let v = req.body[k];
     if (k === 'roles') v = (Array.isArray(v) ? v : String(v || '').split('\n')).map((s) => String(s).trim()).filter(Boolean);
-    else if (k === 'available') v = Boolean(v);
+    else if (k === 'available' || k === 'giscusEnabled') v = Boolean(v);
     else v = String(v ?? '');
     db.settings[k] = v;
   }

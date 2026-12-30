@@ -48,7 +48,7 @@
     }
 
     // ------------------------------------------------ setup
-    newGame() { this.score = 0; this.lives = 3; this.level = 1; this.resetLevel(); this.emit(); }
+    newGame() { this.score = 0; this.lives = 3; this.level = 1; this.resetLevel(); this.emit(); window.PacSfx?.start(); }
     resetLevel() {
       this.grid = MAP.map((r) => r.replace(/[PG]/g, ' ').split(''));
       this.dots = this.grid.flat().filter((ch) => ch === '.' || ch === 'o').length;
@@ -139,6 +139,7 @@
     }
     emit() {
       if (this.score > this.best) { this.best = this.score; localStorage.setItem('pm_best', this.best); }
+      if (this.score >= 1000) window.PacAch?.unlock('high_roller');
       this.onScore(this.score, this.best, this.lives);
     }
 
@@ -189,9 +190,10 @@
     }
     eat(x, y) {
       const ch = this.grid[y][x];
-      if (ch === '.') { this.grid[y][x] = ' '; this.score += 10; this.dots--; this.emit(); }
+      if (ch === '.') { this.grid[y][x] = ' '; this.score += 10; this.dots--; window.PacSfx?.waka(); this.emit(); }
       else if (ch === 'o') {
         this.grid[y][x] = ' '; this.score += 50; this.dots--; this.combo = 0;
+        window.PacSfx?.pellet();
         this.fright = Math.max(2.5, 7 - this.level * 0.6);
         this.ghosts.forEach((gh) => {
           if (gh.mode === 'scatter' || gh.mode === 'chase' || gh.mode === 'fright') {
@@ -202,7 +204,7 @@
         });
         this.emit();
       }
-      if (this.dots <= 0) { this.state = 'clear'; this.timer = 2.2; }
+      if (this.dots <= 0) { this.state = 'clear'; this.timer = 2.2; window.PacSfx?.levelClear(); }
     }
     target(gh) {
       const p = this.pac; const d = p.face;
@@ -256,9 +258,14 @@
         if (gh.mode === 'fright') {
           this.combo += 1; const pts = 100 * 2 ** this.combo; this.score += pts;
           this.pops.push({ x: q.x, y: q.y, txt: String(pts), t: 0.9 });
-          gh.mode = 'eaten'; this.emit();
+          gh.mode = 'eaten';
+          window.PacSfx?.eatGhost();
+          window.PacAch?.unlock('ghost_hunter');
+          this.emit();
         } else {
-          this.lives -= 1; this.state = 'dying'; this.timer = 1.6; this.emit();
+          this.lives -= 1; this.state = 'dying'; this.timer = 1.6;
+          window.PacSfx?.die();
+          this.emit();
           return;
         }
       }
