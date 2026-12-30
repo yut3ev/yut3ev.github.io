@@ -1,0 +1,20 @@
+{
+  "name": "yutaev",
+  "version": "1.0.0",
+  "description": "yutaev — Pac-Man themed personal site for Muhamed Ashraf (Cyber Security Engineer, Bug Hunter & Digital Forensics Investigator)",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "reset-password": "node scripts/reset-password.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "marked": "^15.0.0",
+    "multer": "^2.0.2"
+  }
+}

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>yutaev — Muhamed Ashraf</title>
+  <meta name="description" content="yutaev — Muhamed Ashraf, Cyber Security Engineer, Bug Hunter &amp; Digital Forensics Investigator. Writeups, projects and certificates.">
+  <meta property="og:title" content="yutaev — Muhamed Ashraf">
+  <meta property="og:description" content="yutaev — Muhamed Ashraf, Cyber Security Engineer, Bug Hunter &amp; Digital Forensics Investigator. Writeups, projects and certificates.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <!-- BOOT / READY screen -->
+  <div id="boot" class="boot" aria-hidden="true">
+    <div class="boot-inner">
+      <p class="boot-p1">PLAYER ONE</p>
+      <div class="boot-lane"><span class="pac" style="--s:34px"></span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div>
+      <p class="boot-ready">READY!</p>
+      <p class="boot-hint">CLICK TO SKIP</p>
+    </div>
+  </div>
+
+  <!-- reading progress (post pages) -->
+  <div id="readbar" class="readbar" hidden><div class="rb-eaten"></div><span class="pac rb-pac" style="--s:16px"></span></div>
+
+  <header class="hud">
+    <div class="container hud-top">
+      <div class="hud-cell"><span class="blink c-red">1UP</span><b id="score">00</b></div>
+      <div class="hud-cell"><span>HIGH SCORE</span><b id="hiscore">000000</b></div>
+      <div class="hud-cell"><span class="c-cyan">CREDIT</span><b id="lives" class="lives"></b></div>
+    </div>
+    <nav class="container nav">
+      <a href="/" class="brand" aria-label="Home"><span class="pac" style="--s:22px"></span><span id="brand-name">YUTAEV</span></a>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Menu"><span></span><span></span><span></span></button>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="/">HOME</a></li>
+        <li><a href="/about">ABOUT</a></li>
+        <li><a href="/writeups">WRITEUPS</a></li>
+        <li><a href="/projects">PROJECTS</a></li>
+        <li><a href="/certificates">CERTS</a></li>
+        <li><a href="/play" class="nav-play">PLAY</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="app" class="app"><div class="loading"><span class="pac" style="--s:40px"></span><p>LOADING...</p></div></main>
+
+  <footer class="footer" id="footer"></footer>
+
+  <div id="toast" class="toast" role="status"></div>
+  <div id="lightbox" class="lightbox" hidden><img alt=""><button aria-label="Close">✕</button></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
+  <script src="/js/sprites.js"></script>
+  <script src="/js/intermission.js"></script>
+  <script src="/js/game.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

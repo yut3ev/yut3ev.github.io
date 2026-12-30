@@ -1,0 +1,250 @@
+{
+  "settings": {
+    "name": "Muhamed Ashraf",
+    "title": "Cyber Security Engineer",
+    "roles": [
+      "Cyber Security Engineer",
+      "Bug Hunter",
+      "Digital Forensics Investigator"
+    ],
+    "tagline": "I hunt bugs, chase threats and investigate digital crime scenes — one dot at a time.",
+    "about": "Hey, I'm **Muhamed Ashraf** — a Cyber Security Engineer, Bug Hunter and Digital Forensics Investigator.\n\nI spend my days breaking web applications before the bad guys do, reporting vulnerabilities through bug bounty programs, and digging through disk images, memory dumps and logs to reconstruct what really happened during an incident.\n\n> Every system is a maze. My job is to find every path the ghosts could take.\n\nOn this site you'll find my **writeups** (bug bounty, CTF and DFIR), **projects** and **certificates**.\n\n*Edit this text from the admin panel → Profile.*",
+    "avatar": "",
+    "location": "Egypt",
+    "email": "you@example.com",
+    "resume": "",
+    "available": true,
+    "availableText": "Open for security assessments & bug bounty collaborations",
+    "seoDescription": "yutaev — Muhamed Ashraf — Cyber Security Engineer, Bug Hunter & Digital Forensics Investigator. Writeups, projects and certificates.",
+    "footerText": "Hack the planet — responsibly.",
+    "siteName": "yutaev"
+  },
+  "socials": [
+    {
+      "id": "514288e1-6ad5-48c8-9167-c44e21567918",
+      "platform": "GitHub",
+      "url": "https://github.com/",
+      "icon": "fa-brands fa-github"
+    },
+    {
+      "id": "aa1e9030-3535-4e3b-abd8-842e365171f7",
+      "platform": "LinkedIn",
+      "url": "https://linkedin.com/in/",
+      "icon": "fa-brands fa-linkedin-in"
+    },
+    {
+      "id": "3d78c08a-eb04-435a-aa4a-5375e81923fc",
+      "platform": "X / Twitter",
+      "url": "https://x.com/",
+      "icon": "fa-brands fa-x-twitter"
+    },
+    {
+      "id": "94cfdf79-b0d5-41d0-b14e-4cfafcccb750",
+      "platform": "HackerOne",
+      "url": "https://hackerone.com/",
+      "icon": "fa-solid fa-bug"
+    },
+    {
+      "id": "bbe9f7df-43e1-4683-ac49-0ea8101380e0",
+      "platform": "Medium",
+      "url": "https://medium.com/",
+      "icon": "fa-brands fa-medium"
+    }
+  ],
+  "skills": [
+    {
+      "id": "5ab335e9-bb96-4eb7-93d1-7358bdb0b306",
+      "name": "Web Application Pentesting",
+      "category": "Offensive",
+      "level": 90
+    },
+    {
+      "id": "f4998203-37b5-42a6-be0e-af78433b894c",
+      "name": "Bug Bounty Hunting",
+      "category": "Offensive",
+      "level": 88
+    },
+    {
+      "id": "0803ab7a-41b5-4da0-b9c6-7822a1afc564",
+      "name": "API Security",
+      "category": "Offensive",
+      "level": 80
+    },
+    {
+      "id": "8e0e5bff-1258-4beb-af1d-0931e87b27c7",
+      "name": "Digital Forensics (Disk / Memory)",
+      "category": "Forensics",
+      "level": 85
+    },
+    {
+      "id": "c05efde6-79e2-4695-8482-e1db96108e88",
+      "name": "Incident Response",
+      "category": "Forensics",
+      "level": 78
+    },
+    {
+      "id": "a3d81b95-dac9-484d-9d22-921a64692580",
+      "name": "Malware Analysis",
+      "category": "Forensics",
+      "level": 65
+    },
+    {
+      "id": "dc6657b8-274b-40f8-acd2-bfcf5ba8de65",
+      "name": "OSINT",
+      "category": "Forensics",
+      "level": 80
+    },
+    {
+      "id": "f60bb68e-83a1-4a2d-a986-f89085c5f989",
+      "name": "Python & Bash",
+      "category": "Tools",
+      "level": 82
+    },
+    {
+      "id": "d888a622-5787-4c9a-9ad0-76c19b99d0c9",
+      "name": "Burp Suite",
+      "category": "Tools",
+      "level": 92
+    },
+    {
+      "id": "99ec5299-e75f-4e39-92a0-eb4e20ef3453",
+      "name": "Linux",
+      "category": "Tools",
+      "level": 85
+    }
+  ],
+  "experience": [
+    {
+      "id": "7a8bea06-1b5f-4efb-a818-5ec51cb9885a",
+      "role": "Cyber Security Engineer",
+      "company": "Your Company",
+      "period": "2024 — Present",
+      "url": "",
+      "description": "Edit this entry from the admin panel → Experience."
+    },
+    {
+      "id": "1c0cb4d4-1d7c-4c50-9998-b7056f8ef58d",
+      "role": "Bug Bounty Hunter",
+      "company": "HackerOne / Bugcrowd",
+      "period": "2022 — Present",
+      "url": "",
+      "description": "Hunting vulnerabilities in public and private programs."
+    }
+  ],
+  "projects": [
+    {
+      "id": "8b17de82-996a-4170-802d-1214b921f47c",
+      "title": "Recon Automation Toolkit",
+      "slug": "recon-automation-toolkit",
+      "summary": "Example project — a pipeline that chains subdomain enumeration, probing and screenshotting. Edit or delete it from the admin panel.",
+      "content": "## Overview\n\nThis is an **example project**. Replace it with your own from the admin panel.\n\n## Features\n\n- Subdomain enumeration (passive + brute force)\n- Live host probing\n- Screenshots & tech fingerprinting\n\n```bash\nsubfinder -d target.com -silent | httpx -silent -title -tech-detect\n```",
+      "tags": [
+        "python",
+        "recon",
+        "automation"
+      ],
+      "image": "",
+      "github": "https://github.com/",
+      "demo": "",
+      "date": "2026-01-01",
+      "featured": true,
+      "published": true
+    },
+    {
+      "id": "19984bf5-ac4d-4f31-8648-3803c85e1599",
+      "title": "DFIR Triage Scripts",
+      "slug": "dfir-triage-scripts",
+      "summary": "Example project — collection scripts for fast evidence acquisition on Windows & Linux hosts.",
+      "content": "## Overview\n\nAnother **example project**. Describe the problem, your approach and the results.",
+      "tags": [
+        "dfir",
+        "powershell",
+        "forensics"
+      ],
+      "image": "",
+      "github": "https://github.com/",
+      "demo": "",
+      "date": "2025-10-01",
+      "featured": true,
+      "published": true
+    }
+  ],
+  "writeups": [
+    {
+      "id": "4ec8f04a-5cea-4ad3-8b43-17ffe52885b8",
+      "title": "Bug Bounty Recon Methodology",
+      "slug": "bug-bounty-recon-methodology",
+      "summary": "The recon workflow I follow before touching a target: scope, assets, endpoints and the interesting stuff.",
+      "category": "Bug Bounty",
+      "platform": "Methodology",
+      "difficulty": "Medium",
+      "tags": [
+        "recon",
+        "methodology",
+        "web"
+      ],
+      "cover": "",
+      "date": "2026-02-10",
+      "featured": true,
+      "published": true,
+      "content": "## 1. Read the scope\n\nAlways start with the program policy — what's in scope, what's out, and which vulnerability classes are excluded.\n\n## 2. Asset discovery\n\n```bash\nsubfinder -d target.com -all -silent > subs.txt\ncat subs.txt | httpx -silent -status-code -title > live.txt\n```\n\n## 3. Endpoint discovery\n\n- Crawl with **katana** / Burp\n- Pull historical URLs (`waybackurls`, `gau`)\n- Grep JavaScript files for API routes and secrets\n\n## 4. Prioritise\n\n| Signal | Why it matters |\n|---|---|\n| Old / staging hosts | Less hardened |\n| File uploads | RCE / XSS / SSRF |\n| ID parameters | IDOR |\n\n> Recon is not a phase, it's a loop.\n\n*This is a sample writeup — edit or delete it from the admin panel.*"
+    },
+    {
+      "id": "40873862-2e0d-48bf-91bd-02666058c521",
+      "title": "Volatility 3 Cheat Sheet for Memory Forensics",
+      "slug": "volatility-3-cheat-sheet",
+      "summary": "The plugins I reach for first when a memory dump lands on my desk.",
+      "category": "DFIR",
+      "platform": "Notes",
+      "difficulty": "Easy",
+      "tags": [
+        "volatility",
+        "memory",
+        "forensics"
+      ],
+      "cover": "",
+      "date": "2026-01-20",
+      "featured": false,
+      "published": true,
+      "content": "## Identify the image\n\n```bash\nvol -f mem.raw windows.info\n```\n\n## Processes\n\n```bash\nvol -f mem.raw windows.pslist\nvol -f mem.raw windows.pstree\nvol -f mem.raw windows.psscan   # finds hidden / unlinked processes\n```\n\n## Network & command lines\n\n```bash\nvol -f mem.raw windows.netscan\nvol -f mem.raw windows.cmdline\n```\n\n## Injected code\n\n```bash\nvol -f mem.raw windows.malfind --dump\n```\n\n*Sample writeup — edit it from the admin panel.*"
+    },
+    {
+      "id": "60e69826-d92e-45e0-ad18-71b0666c14ee",
+      "title": "How My CTF Writeups Are Structured",
+      "slug": "how-my-ctf-writeups-are-structured",
+      "summary": "Template I use for every CTF challenge: enumeration, foothold, privesc, lessons learned.",
+      "category": "CTF",
+      "platform": "HackTheBox",
+      "difficulty": "Easy",
+      "tags": [
+        "ctf",
+        "template"
+      ],
+      "cover": "",
+      "date": "2025-12-05",
+      "featured": false,
+      "published": true,
+      "content": "## Enumeration\n\n```bash\nnmap -sC -sV -oN nmap.txt 10.10.10.10\n```\n\n## Foothold\n\nExplain the vulnerability and how you exploited it.\n\n## Privilege escalation\n\nWhat misconfiguration led to root?\n\n## Lessons learned\n\n- ...\n\n*Sample writeup — edit it from the admin panel.*"
+    }
+  ],
+  "certificates": [
+    {
+      "id": "b9e1916f-df23-4e7a-a155-e5b64f90aeb9",
+      "title": "Your Certificate Here",
+      "issuer": "Edit me in /admin → Certificates",
+      "date": "2025-06-01",
+      "credentialId": "",
+      "url": "",
+      "image": ""
+    },
+    {
+      "id": "5c0c3679-7ee3-4838-b69e-d4db2da9eff1",
+      "title": "Another Certificate",
+      "issuer": "Issuer name",
+      "date": "2024-11-01",
+      "credentialId": "",
+      "url": "",
+      "image": ""
+    }
+  ]
+}

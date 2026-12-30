@@ -1,0 +1,1196 @@
+/* Pac-Man Admin Dashboard — Dual Mode (Local Express API or GitHub Pages Contents API) */
+(function () {
+  const { ghostSVG, COLORS } = window.PacSprites;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtBytes = (b) => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(2) + ' MB';
+
+  const GH_DATA_PATH = 'public/data/site.json';
+  const GH_UPLOADS_DIR = 'public/uploads';
+  const GH_STORE_KEY = 'pm_gh_auth';
+
+  let MODE = 'local'; // 'local' | 'github'
+  let GH = { repo: 'yut3ev/yut3ev.github.io', branch: 'main', token: '', sha: '' };
+  let DATA = null;
+  let TAB = 'profile';
+  let UPLOADS = [];
+
+  const FIELDS = {
+    projects: ['title', 'slug', 'summary', 'content', 'tags', 'image', 'github', 'demo', 'date', 'featured', 'published'],
+    writeups: ['title', 'slug', 'summary', 'content', 'category', 'platform', 'difficulty', 'tags', 'cover', 'date', 'featured', 'published'],
+    certificates: ['title', 'issuer', 'date', 'credentialId', 'url', 'image'],
+    socials: ['platform', 'url', 'icon'],
+    skills: ['name', 'category', 'level'],
+    experience: ['role', 'company', 'period', 'description', 'url'],
+  };
+  const SLUGGED = new Set(['projects', 'writeups']);
+  const COLLECTIONS = ['projects', 'writeups', 'certificates', 'socials', 'skills', 'experience'];
+
+  const TABS = [
+    { id: 'profile', label: 'PROFILE & TEXTS', icon: 'fa-solid fa-user-astronaut', color: COLORS.pac },
+    { id: 'writeups', label: 'WRITEUPS', icon: 'fa-solid fa-skull-crossbones', color: COLORS.blinky, col: 'writeups' },
+    { id: 'projects', label: 'PROJECTS', icon: 'fa-solid fa-code', color: COLORS.pinky, col: 'projects' },
+    { id: 'certificates', label: 'CERTIFICATES', icon: 'fa-solid fa-award', color: COLORS.inky, col: 'certificates' },
+    { id: 'socials', label: 'SOCIALS', icon: 'fa-solid fa-share-nodes', color: COLORS.clyde, col: 'socials' },
+    { id: 'skills', label: 'SKILLS', icon: 'fa-solid fa-bolt', color: COLORS.pac, col: 'skills' },
+    { id: 'experience', label: 'EXPERIENCE', icon: 'fa-solid fa-briefcase', color: COLORS.inky, col: 'experience' },
+    { id: 'uploads', label: 'MEDIA / UPLOADS', icon: 'fa-solid fa-images', color: COLORS.pinky },
+    { id: 'security', label: 'SECURITY & BACKUP', icon: 'fa-solid fa-shield-halved', color: COLORS.clyde },
+  ];
+
+  const SOCIAL_PRESETS = [
+    { label: 'GitHub', icon: 'fa-brands fa-github' },
+    { label: 'LinkedIn', icon: 'fa-brands fa-linkedin-in' },
+    { label: 'X / Twitter', icon: 'fa-brands fa-x-twitter' },
+    { label: 'HackerOne', icon: 'fa-solid fa-bug' },
+    { label: 'Bugcrowd', icon: 'fa-solid fa-shield-virus' },
+    { label: 'TryHackMe', icon: 'fa-solid fa-flag' },
+    { label: 'HackTheBox', icon: 'fa-solid fa-cube' },
+    { label: 'Medium', icon: 'fa-brands fa-medium' },
+    { label: 'YouTube', icon: 'fa-brands fa-youtube' },
+    { label: 'Telegram', icon: 'fa-brands fa-telegram' },
+    { label: 'Discord', icon: 'fa-brands fa-discord' },
+    { label: 'Website', icon: 'fa-solid fa-globe' },
+  ];
+
+  // ------------------------------------------------------------ helpers
+  const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+  const toTags = (v) => (Array.isArray(v) ? v : String(v || '').split(','))
+    .map((t) => String(t).trim().replace(/^#/, '')).filter(Boolean).slice(0, 20);
+  function slugify(s) {
+    return String(s || '').toLowerCase().normalize('NFKD')
+      .replace(/[^\p{L}\p{N}\s-]/gu, '').trim()
+      .replace(/[\s_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'item';
+  }
+  function uniqueSlug(col, base, selfId) {
+    let s = base; let n = 2;
+    while ((DATA[col] || []).some((x) => x.slug === s && x.id !== selfId)) s = `${base}-${n++}`;
+    return s;
+  }
+  function cleanItem(col, body = {}, existing = {}) {
+    const out = {};
+    for (const f of FIELDS[col]) {
+      if (!(f in body)) continue;
+      let v = body[f];
+      if (f === 'tags') v = toTags(v);
+      else if (f === 'featured' || f === 'published') v = Boolean(v);
+      else if (f === 'level') v = Math.max(0, Math.min(100, Number(v) || 0));
+      else v = typeof v === 'string' ? v : String(v ?? '');
+      out[f] = v;
+    }
+    if (SLUGGED.has(col)) {
+      const raw = 'slug' in body ? body.slug : existing.slug;
+      out.slug = uniqueSlug(col, slugify(raw || out.title || existing.title), existing.id);
+      if (!('published' in out) && existing.published === undefined) out.published = true;
+    }
+    return out;
+  }
+
+  function toBase64Utf8(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(bin);
+  }
+  function fromBase64Utf8(b64) {
+    const bin = atob(String(b64 || '').replace(/\s/g, ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => {
+        const s = String(r.result || '');
+        resolve(s.includes(',') ? s.split(',')[1] : s);
+      };
+      r.onerror = () => reject(new Error('Could not read file'));
+      r.readAsDataURL(file);
+    });
+  }
+  function safeFileName(name) {
+    const m = String(name || 'file').match(/\.([a-z0-9]{1,8})$/i);
+    const ext = m ? '.' + m[1].toLowerCase() : '';
+    const base = String(name || 'file').replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'file';
+    return `${Date.now()}-${base}${ext}`;
+  }
+
+  function toast(msg, isErr = false) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.style.borderColor = isErr ? COLORS.blinky : COLORS.wall;
+    t.style.color = isErr ? COLORS.blinky : COLORS.pac;
+    t.classList.add('show');
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  // ------------------------------------------------------------ GitHub API helpers
+  function loadSavedGh() {
+    try {
+      const raw = sessionStorage.getItem(GH_STORE_KEY) || localStorage.getItem(GH_STORE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+  }
+  function saveGhAuth(obj, remember) {
+    const s = JSON.stringify({ repo: obj.repo, branch: obj.branch, token: obj.token });
+    sessionStorage.setItem(GH_STORE_KEY, s);
+    if (remember) localStorage.setItem(GH_STORE_KEY, s);
+    else localStorage.removeItem(GH_STORE_KEY);
+  }
+  function clearGhAuth() {
+    sessionStorage.removeItem(GH_STORE_KEY);
+    localStorage.removeItem(GH_STORE_KEY);
+    GH.token = '';
+    GH.sha = '';
+  }
+  async function ghReq(path, opts = {}) {
+    const r = await fetch(`https://api.github.com${path}`, {
+      ...opts,
+      headers: {
+        Authorization: `Bearer ${GH.token}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(opts.headers || {}),
+      },
+    });
+    if (r.status === 401) {
+      clearGhAuth();
+      showLogin();
+      throw new Error('GitHub token is invalid or expired');
+    }
+    const ct = r.headers.get('content-type') || '';
+    const data = ct.includes('application/json') ? await r.json() : await r.text();
+    if (!r.ok) {
+      const msg = (data && data.message) ? data.message : `GitHub HTTP ${r.status}`;
+      throw new Error(msg);
+    }
+    return data;
+  }
+  async function ghLoadSite() {
+    await ghReq(`/repos/${GH.repo}`);
+    const file = await ghReq(`/repos/${GH.repo}/contents/${GH_DATA_PATH}?ref=${encodeURIComponent(GH.branch)}`);
+    GH.sha = file.sha;
+    const parsed = JSON.parse(fromBase64Utf8(file.content));
+    parsed.settings ||= {};
+    for (const c of COLLECTIONS) if (!Array.isArray(parsed[c])) parsed[c] = [];
+    parsed.meta = { github: true };
+    return parsed;
+  }
+  async function ghSaveSite(message) {
+    const { meta, auth, ...clean } = DATA;
+    const res = await ghReq(`/repos/${GH.repo}/contents/${GH_DATA_PATH}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        message: message || 'chore(admin): update site content',
+        content: toBase64Utf8(JSON.stringify(clean, null, 2) + '\n'),
+        sha: GH.sha || undefined,
+        branch: GH.branch,
+      }),
+    });
+    if (res?.content?.sha) GH.sha = res.content.sha;
+    return res;
+  }
+
+  // ------------------------------------------------------------ Unified API
+  async function localApi(url, opts = {}) {
+    const method = (opts.method || 'GET').toUpperCase();
+    const headers = { ...(opts.headers || {}) };
+    if (method !== 'GET') headers['X-Requested-With'] = 'pacman';
+    let body = opts.body;
+    if (body && !(body instanceof FormData) && typeof body !== 'string') {
+      headers['Content-Type'] = 'application/json';
+      body = JSON.stringify(body);
+    }
+    const r = await fetch(url, { ...opts, method, headers, body, credentials: 'same-origin' });
+    if (r.status === 401 && url !== '/api/login') {
+      showLogin();
+      throw new Error('Session expired — please login again');
+    }
+    const ct = r.headers.get('content-type') || '';
+    const payload = ct.includes('application/json') ? await r.json() : await r.text();
+    if (!r.ok) throw new Error(payload?.error || `HTTP ${r.status}`);
+    return payload;
+  }
+
+  async function api(url, opts = {}) {
+    if (MODE === 'local') return localApi(url, opts);
+
+    // GitHub Pages mode emulator backed by GitHub Contents API
+    const method = (opts.method || 'GET').toUpperCase();
+    const body = opts.body && typeof opts.body === 'string' ? JSON.parse(opts.body) : opts.body;
+
+    if (url === '/api/admin/preview' && method === 'POST') {
+      return { html: window.marked ? window.marked.parse(String(body?.markdown || ''), { gfm: true }) : `<pre>${esc(body?.markdown || '')}</pre>` };
+    }
+    if (url === '/api/admin/settings' && method === 'PUT') {
+      const allowed = ['siteName', 'name', 'title', 'roles', 'tagline', 'about', 'avatar', 'location', 'email', 'resume', 'available', 'availableText', 'seoDescription', 'footerText'];
+      for (const k of allowed) {
+        if (!(k in body)) continue;
+        let v = body[k];
+        if (k === 'roles') v = (Array.isArray(v) ? v : String(v || '').split('\n')).map((s) => String(s).trim()).filter(Boolean);
+        else if (k === 'available') v = Boolean(v);
+        else v = String(v ?? '');
+        DATA.settings[k] = v;
+      }
+      await ghSaveSite('chore(admin): update profile settings');
+      return DATA.settings;
+    }
+    if (url === '/api/admin/uploads' && method === 'GET') {
+      try {
+        const items = await ghReq(`/repos/${GH.repo}/contents/${GH_UPLOADS_DIR}?ref=${encodeURIComponent(GH.branch)}`);
+        if (!Array.isArray(items)) return [];
+        return items.filter((f) => f.type === 'file' && f.name !== '.gitkeep')
+          .map((f) => ({ name: f.name, sha: f.sha, url: `/uploads/${f.name}`, size: f.size || 0 }))
+          .sort((a, b) => b.name.localeCompare(a.name));
+      } catch (e) {
+        if (String(e.message).includes('Not Found')) return [];
+        throw e;
+      }
+    }
+    if (url.startsWith('/api/admin/uploads/') && method === 'DELETE') {
+      const name = decodeURIComponent(url.slice('/api/admin/uploads/'.length));
+      const found = UPLOADS.find((x) => x.name === name);
+      if (!found?.sha) throw new Error('File SHA not found — reload Media tab');
+      await ghReq(`/repos/${GH.repo}/contents/${GH_UPLOADS_DIR}/${encodeURIComponent(name)}`, {
+        method: 'DELETE',
+        body: JSON.stringify({ message: `chore(admin): delete ${name}`, sha: found.sha, branch: GH.branch }),
+      });
+      return { ok: true };
+    }
+    if (url === '/api/admin/import' && method === 'POST') {
+      if (typeof body !== 'object' || !body.settings) throw new Error('Invalid backup file');
+      DATA.settings = body.settings;
+      for (const c of COLLECTIONS) {
+        if (Array.isArray(body[c])) DATA[c] = body[c].map((x) => ({ ...x, id: x.id || uuid() }));
+      }
+      await ghSaveSite('chore(admin): import backup JSON');
+      return { ok: true };
+    }
+    const reorderM = url.match(/^\/api\/admin\/([a-z]+)\/reorder$/);
+    if (reorderM && method === 'POST') {
+      const col = reorderM[1];
+      const ids = Array.isArray(body?.ids) ? body.ids : [];
+      const map = new Map(DATA[col].map((x) => [x.id, x]));
+      DATA[col] = [...ids.map((i) => map.get(i)).filter(Boolean), ...DATA[col].filter((x) => !ids.includes(x.id))];
+      await ghSaveSite(`chore(admin): reorder ${col}`);
+      return DATA[col];
+    }
+    const itemM = url.match(/^\/api\/admin\/([a-z]+)\/([^/]+)$/);
+    if (itemM) {
+      const col = itemM[1];
+      const id = decodeURIComponent(itemM[2]);
+      if (method === 'PUT') {
+        const i = DATA[col].findIndex((x) => x.id === id);
+        if (i < 0) throw new Error('Not found');
+        DATA[col][i] = { ...DATA[col][i], ...cleanItem(col, body, DATA[col][i]) };
+        await ghSaveSite(`chore(admin): update ${col} item`);
+        return DATA[col][i];
+      }
+      if (method === 'DELETE') {
+        DATA[col] = DATA[col].filter((x) => x.id !== id);
+        await ghSaveSite(`chore(admin): delete ${col} item`);
+        return { ok: true };
+      }
+    }
+    const createM = url.match(/^\/api\/admin\/([a-z]+)$/);
+    if (createM && method === 'POST') {
+      const col = createM[1];
+      const item = { id: uuid(), ...cleanItem(col, body) };
+      DATA[col].unshift(item);
+      await ghSaveSite(`chore(admin): add ${col} item`);
+      return item;
+    }
+    if (url === '/api/admin/data' && method === 'GET') {
+      return ghLoadSite();
+    }
+    throw new Error(`Unsupported operation in GitHub mode: ${method} ${url}`);
+  }
+
+  async function uploadFile(file) {
+    if (MODE === 'local') {
+      const fd = new FormData();
+      fd.append('file', file);
+      return localApi('/api/admin/upload', { method: 'POST', body: fd });
+    }
+    const fname = safeFileName(file.name);
+    const b64 = await fileToBase64(file);
+    await ghReq(`/repos/${GH.repo}/contents/${GH_UPLOADS_DIR}/${encodeURIComponent(fname)}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        message: `chore(admin): upload ${fname}`,
+        content: b64,
+        branch: GH.branch,
+      }),
+    });
+    return { url: `/uploads/${fname}`, name: fname };
+  }
+
+  // ------------------------------------------------------------ view state
+  function showLogin() {
+    $('#dash-view').hidden = true;
+    $('#login-view').hidden = false;
+    const isGh = MODE === 'github';
+    $('#login-form').hidden = isGh;
+    $('#gh-login-form').hidden = !isGh;
+    $('#login-sub').textContent = isGh ? 'CONNECT WITH GITHUB TOKEN' : 'INSERT PASSWORD TO CONTINUE';
+    $('#login-err').hidden = true;
+    $('#gh-login-err').hidden = true;
+    if (isGh) {
+      const saved = loadSavedGh();
+      if (saved) {
+        $('#gh-repo').value = saved.repo || 'yut3ev/yut3ev.github.io';
+        $('#gh-branch').value = saved.branch || 'main';
+      }
+    } else {
+      $('#login-pw').value = '';
+    }
+  }
+
+  function showDash() {
+    $('#login-view').hidden = true;
+    $('#dash-view').hidden = false;
+    const badge = $('#mode-badge');
+    badge.hidden = false;
+    badge.textContent = MODE === 'github' ? 'GITHUB PAGES' : 'LOCAL';
+    badge.classList.toggle('gh', MODE === 'github');
+    $('#pw-warn').hidden = MODE === 'github' || !DATA?.meta?.initialPassword;
+    renderNav();
+    renderTab();
+  }
+
+  function openModal(title, html) {
+    $('#modal-title').textContent = title;
+    $('#modal-body').innerHTML = html;
+    $('#modal').hidden = false;
+  }
+  function closeModal() {
+    $('#modal').hidden = true;
+    $('#modal-body').innerHTML = '';
+  }
+
+  function renderNav() {
+    $('#adm-nav').innerHTML = TABS.map((t) => {
+      const cnt = t.col ? (DATA[t.col]?.length || 0) : '';
+      return `<button type="button" class="adm-tab ${t.id === TAB ? 'active' : ''}" data-tab="${t.id}" style="--tab-c:${t.color}">
+        <i class="${t.icon}"></i><span>${t.label}</span>${cnt !== '' ? `<span class="count">${cnt}</span>` : ''}
+      </button>`;
+    }).join('');
+    $('#adm-stats').textContent = `${DATA.writeups.length}W · ${DATA.projects.length}P · ${DATA.certificates.length}C`;
+  }
+
+  function goTab(id) {
+    TAB = id;
+    $('#sidebar').classList.remove('open');
+    renderNav();
+    renderTab();
+    window.scrollTo(0, 0);
+  }
+
+  const savedToast = (base) => toast(MODE === 'github' ? `${base} — COMMITTED TO GITHUB (PAGES UPDATES IN ~30s)` : base);
+
+  // ------------------------------------------------------------ reusable widgets
+  function uploadField({ name, label, value = '', accept = 'image/*', hint = '' }) {
+    const isImg = value && /\.(png|jpe?g|gif|webp|avif)$/i.test(value);
+    const isPdf = value && /\.pdf$/i.test(value);
+    return `<div class="field">
+      <label>${esc(label)}</label>
+      <div class="upload-row">
+        <input type="text" name="${name}" value="${esc(value)}" placeholder="/uploads/... or https://...">
+        <input type="file" class="hidden-file" data-upload-for="${name}" accept="${esc(accept)}">
+        <button type="button" class="btn btn-cyan btn-sm" data-pick="${name}"><i class="fa-solid fa-upload"></i> UPLOAD</button>
+      </div>
+      ${hint ? `<span class="hint">${esc(hint)}</span>` : ''}
+      <div class="upload-preview" data-prev-for="${name}">
+        ${isImg ? `<img src="${esc(value)}" alt="">` : isPdf ? `<a href="${esc(value)}" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i> VIEW PDF</a>` : ''}
+      </div>
+    </div>`;
+  }
+
+  function bindUploadFields(root) {
+    $$('[data-pick]', root).forEach((btn) => {
+      const target = btn.dataset.pick;
+      const fileInp = root.querySelector(`[data-upload-for="${target}"]`);
+      const textInp = root.querySelector(`[name="${target}"]`);
+      const prev = root.querySelector(`[data-prev-for="${target}"]`);
+      const updatePrev = () => {
+        const v = textInp.value.trim();
+        if (!v) prev.innerHTML = '';
+        else if (/\.pdf$/i.test(v)) prev.innerHTML = `<a href="${esc(v)}" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i> VIEW PDF</a>`;
+        else if (/^(\/|https?:\/\/)/i.test(v)) prev.innerHTML = `<img src="${esc(v)}" alt="">`;
+        else prev.innerHTML = '';
+      };
+      textInp.addEventListener('input', updatePrev);
+      btn.addEventListener('click', () => fileInp.click());
+      fileInp.addEventListener('change', async () => {
+        const file = fileInp.files[0];
+        if (!file) return;
+        btn.disabled = true;
+        try {
+          const res = await uploadFile(file);
+          textInp.value = res.url;
+          updatePrev();
+          savedToast('FILE UPLOADED!');
+        } catch (err) {
+          toast(err.message, true);
+        } finally {
+          btn.disabled = false;
+          fileInp.value = '';
+        }
+      });
+    });
+  }
+
+  function mdEditor({ name, label, value = '' }) {
+    return `<div class="field span-2">
+      <label>${esc(label)}</label>
+      <div class="md-box" data-md="${name}">
+        <div class="md-bar">
+          <div class="md-tabs">
+            <button type="button" class="md-tab active" data-md-mode="write">WRITE</button>
+            <button type="button" class="md-tab" data-md-mode="preview">PREVIEW</button>
+          </div>
+          <div class="md-tools">
+            <button type="button" class="md-tool" data-ins="bold" title="Bold">B</button>
+            <button type="button" class="md-tool" data-ins="h2" title="Heading">H2</button>
+            <button type="button" class="md-tool" data-ins="code" title="Code block">{ }</button>
+            <button type="button" class="md-tool" data-ins="link" title="Link"><i class="fa-solid fa-link"></i></button>
+            <input type="file" class="hidden-file" data-md-file accept="image/*">
+            <button type="button" class="md-tool" data-ins="img" title="Upload & insert image"><i class="fa-solid fa-image"></i> IMG</button>
+          </div>
+        </div>
+        <textarea class="md-area" name="${name}" placeholder="Write using Markdown...">${esc(value)}</textarea>
+        <div class="md-preview prose" hidden></div>
+      </div>
+    </div>`;
+  }
+
+  function bindMdEditors(root) {
+    $$('[data-md]', root).forEach((box) => {
+      const ta = box.querySelector('textarea');
+      const prev = box.querySelector('.md-preview');
+      const fileInp = box.querySelector('[data-md-file]');
+      const insertAtCursor = (before, after = '', placeholder = '') => {
+        const s = ta.selectionStart ?? ta.value.length;
+        const e = ta.selectionEnd ?? s;
+        const sel = ta.value.slice(s, e) || placeholder;
+        ta.value = ta.value.slice(0, s) + before + sel + after + ta.value.slice(e);
+        ta.focus();
+        ta.selectionStart = s + before.length;
+        ta.selectionEnd = s + before.length + sel.length;
+      };
+      box.querySelectorAll('[data-md-mode]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const mode = btn.dataset.mdMode;
+          box.querySelectorAll('[data-md-mode]').forEach((b) => b.classList.toggle('active', b === btn));
+          if (mode === 'write') {
+            prev.hidden = true;
+            ta.hidden = false;
+          } else {
+            ta.hidden = true;
+            prev.hidden = false;
+            prev.innerHTML = '<p style="color:var(--dim)">Rendering preview...</p>';
+            try {
+              const res = await api('/api/admin/preview', { method: 'POST', body: { markdown: ta.value } });
+              prev.innerHTML = res.html || '<p style="color:var(--dim)"><em>Nothing to preview.</em></p>';
+            } catch (err) {
+              prev.innerHTML = `<p class="c-red">${esc(err.message)}</p>`;
+            }
+          }
+        });
+      });
+      box.querySelectorAll('[data-ins]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.ins;
+          if (k === 'bold') insertAtCursor('**', '**', 'text');
+          else if (k === 'h2') insertAtCursor('\n## ', '\n', 'Heading');
+          else if (k === 'code') insertAtCursor('\n```bash\n', '\n```\n', 'command');
+          else if (k === 'link') insertAtCursor('[', '](https://)', 'link text');
+          else if (k === 'img') fileInp.click();
+        });
+      });
+      fileInp.addEventListener('change', async () => {
+        const file = fileInp.files[0];
+        if (!file) return;
+        try {
+          const res = await uploadFile(file);
+          insertAtCursor(`\n![${file.name.replace(/\.[^.]+$/, '')}](${res.url})\n`);
+          savedToast('IMAGE INSERTED!');
+        } catch (err) {
+          toast(err.message, true);
+        } finally {
+          fileInp.value = '';
+        }
+      });
+    });
+  }
+
+  // ------------------------------------------------------------ tab router
+  function renderTab() {
+    const panel = $('#panel');
+    if (TAB === 'profile') return renderProfile(panel);
+    if (TAB === 'writeups') return renderCollection(panel, 'writeups');
+    if (TAB === 'projects') return renderCollection(panel, 'projects');
+    if (TAB === 'certificates') return renderCollection(panel, 'certificates');
+    if (TAB === 'socials') return renderCollection(panel, 'socials');
+    if (TAB === 'skills') return renderCollection(panel, 'skills');
+    if (TAB === 'experience') return renderCollection(panel, 'experience');
+    if (TAB === 'uploads') return renderUploads(panel);
+    if (TAB === 'security') return renderSecurity(panel);
+  }
+
+  // ------------------------------------------------------------ PROFILE
+  function renderProfile(panel) {
+    const s = DATA.settings || {};
+    panel.innerHTML = `
+      <div class="panel-head">
+        <div>
+          <h1>${ghostSVG(COLORS.pac, 24)} PROFILE &amp; TEXTS</h1>
+          <p>Edit your brand name, identity, hero text, bio, avatar, CV and footer.</p>
+        </div>
+      </div>
+      <form id="profile-form" class="maze-box panel-card">
+        <div class="form-grid">
+          <div class="field">
+            <label>SITE / BRAND NAME</label>
+            <input type="text" name="siteName" value="${esc(s.siteName || 'yutaev')}" placeholder="yutaev">
+          </div>
+          <div class="field">
+            <label>FULL NAME</label>
+            <input type="text" name="name" value="${esc(s.name)}" required>
+          </div>
+          <div class="field">
+            <label>PRIMARY TITLE</label>
+            <input type="text" name="title" value="${esc(s.title)}">
+          </div>
+          <div class="field">
+            <label>LOCATION</label>
+            <input type="text" name="location" value="${esc(s.location)}">
+          </div>
+          <div class="field span-2">
+            <label>TYPED ROLES (ONE PER LINE)</label>
+            <textarea name="roles" rows="3">${esc((s.roles || []).join('\n'))}</textarea>
+          </div>
+          <div class="field span-2">
+            <label>HERO TAGLINE</label>
+            <input type="text" name="tagline" value="${esc(s.tagline)}">
+          </div>
+          <div class="field span-2">
+            <label>EMAIL</label>
+            <input type="email" name="email" value="${esc(s.email)}">
+          </div>
+          ${uploadField({ name: 'avatar', label: 'AVATAR IMAGE', value: s.avatar || '', accept: 'image/*', hint: 'Square image recommended' })}
+          ${uploadField({ name: 'resume', label: 'CV / RESUME (PDF)', value: s.resume || '', accept: '.pdf,application/pdf', hint: 'Optional PDF download link' })}
+          <div class="field span-2">
+            <div class="check-row">
+              <label class="check"><input type="checkbox" name="available" ${s.available ? 'checked' : ''}> SHOW "AVAILABLE" BADGE</label>
+            </div>
+          </div>
+          <div class="field span-2">
+            <label>AVAILABLE STATUS TEXT</label>
+            <input type="text" name="availableText" value="${esc(s.availableText)}">
+          </div>
+          ${mdEditor({ name: 'about', label: 'ABOUT BIO (MARKDOWN)', value: s.about || '' })}
+          <div class="field span-2">
+            <label>SEO DESCRIPTION</label>
+            <input type="text" name="seoDescription" value="${esc(s.seoDescription)}">
+          </div>
+          <div class="field span-2">
+            <label>FOOTER TEXT</label>
+            <input type="text" name="footerText" value="${esc(s.footerText)}">
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="submit" class="btn btn-pac"><i class="fa-solid fa-floppy-disk"></i> SAVE PROFILE</button>
+        </div>
+      </form>`;
+    bindUploadFields(panel);
+    bindMdEditors(panel);
+    $('#profile-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const body = {
+        siteName: fd.get('siteName'),
+        name: fd.get('name'),
+        title: fd.get('title'),
+        roles: fd.get('roles'),
+        tagline: fd.get('tagline'),
+        location: fd.get('location'),
+        email: fd.get('email'),
+        avatar: fd.get('avatar'),
+        resume: fd.get('resume'),
+        available: e.target.available.checked,
+        availableText: fd.get('availableText'),
+        about: fd.get('about'),
+        seoDescription: fd.get('seoDescription'),
+        footerText: fd.get('footerText'),
+      };
+      const btn = e.target.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      try {
+        DATA.settings = await api('/api/admin/settings', { method: 'PUT', body });
+        savedToast('PROFILE SAVED!');
+      } catch (err) {
+        toast(err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+
+  // ------------------------------------------------------------ COLLECTIONS
+  const COL_META = {
+    writeups: { title: 'WRITEUPS', singular: 'WRITEUP', color: COLORS.blinky, desc: 'Publish bug bounty reports, CTF walkthroughs, DFIR cases and research notes.' },
+    projects: { title: 'PROJECTS', singular: 'PROJECT', color: COLORS.pinky, desc: 'Showcase your tools, scripts and security projects.' },
+    certificates: { title: 'CERTIFICATES', singular: 'CERTIFICATE', color: COLORS.inky, desc: 'Manage your certifications and upload certificate images or PDFs.' },
+    socials: { title: 'SOCIAL LINKS', singular: 'SOCIAL LINK', color: COLORS.clyde, desc: 'Links shown in the hero, contact box and footer.' },
+    skills: { title: 'SKILLS', singular: 'SKILL', color: COLORS.pac, desc: 'Power-up bars displayed on your About page.' },
+    experience: { title: 'EXPERIENCE', singular: 'EXPERIENCE', color: COLORS.inky, desc: 'High-score timeline displayed on your About page.' },
+  };
+
+  function itemRowHtml(col, item, i, len) {
+    let lead = ''; let title = ''; let meta = '';
+    if (col === 'writeups') {
+      lead = item.cover ? `<img class="item-thumb" src="${esc(item.cover)}" alt="">` : `<div class="item-icon-box">${ghostSVG(COLORS.blinky, 22)}</div>`;
+      title = item.title || 'Untitled';
+      meta = `<span class="pill ${item.published === false ? 'pill-draft' : 'pill-pub'}">${item.published === false ? 'DRAFT' : 'PUBLISHED'}</span>
+        ${item.featured ? '<span class="pill pill-feat">★ FEATURED</span>' : ''}
+        ${item.category ? `<span class="pill pill-cat">${esc(item.category)}</span>` : ''}
+        ${item.difficulty ? `<span>${esc(item.difficulty)}</span>` : ''}
+        ${item.date ? `<span>${esc(item.date)}</span>` : ''}`;
+    } else if (col === 'projects') {
+      lead = item.image ? `<img class="item-thumb" src="${esc(item.image)}" alt="">` : `<div class="item-icon-box">${ghostSVG(COLORS.pinky, 22)}</div>`;
+      title = item.title || 'Untitled';
+      meta = `<span class="pill ${item.published === false ? 'pill-draft' : 'pill-pub'}">${item.published === false ? 'DRAFT' : 'PUBLISHED'}</span>
+        ${item.featured ? '<span class="pill pill-feat">★ FEATURED</span>' : ''}
+        ${item.date ? `<span>${esc(item.date)}</span>` : ''}
+        ${(item.tags || []).slice(0, 3).map((t) => `<span>#${esc(t)}</span>`).join('')}`;
+    } else if (col === 'certificates') {
+      lead = item.image && !/\.pdf$/i.test(item.image)
+        ? `<img class="item-thumb" src="${esc(item.image)}" alt="">`
+        : `<div class="item-icon-box"><i class="fa-solid ${/\.pdf$/i.test(item.image || '') ? 'fa-file-pdf' : 'fa-award'}"></i></div>`;
+      title = item.title || 'Untitled';
+      meta = `<span>${esc(item.issuer || '')}</span>${item.date ? `<span>· ${esc(item.date)}</span>` : ''}`;
+    } else if (col === 'socials') {
+      const cls = /^[a-z0-9 -]+$/i.test(item.icon || '') ? item.icon : 'fa-solid fa-link';
+      lead = `<div class="item-icon-box"><i class="${cls}"></i></div>`;
+      title = item.platform || 'Link';
+      meta = `<span>${esc(item.url || '')}</span>`;
+    } else if (col === 'skills') {
+      lead = `<div class="item-icon-box" style="font-family:var(--pixel);font-size:9px;color:var(--pac)">${Number(item.level) || 0}%</div>`;
+      title = item.name || 'Skill';
+      meta = `<span class="pill pill-cat">${esc(item.category || 'General')}</span>`;
+    } else if (col === 'experience') {
+      lead = `<div class="item-icon-box" style="font-family:var(--pixel);font-size:9px;color:var(--pac)">#${i + 1}</div>`;
+      title = `${item.role || 'Role'}${item.company ? ' · ' + item.company : ''}`;
+      meta = `<span>${esc(item.period || '')}</span>`;
+    }
+    const viewHref = (col === 'writeups' || col === 'projects') && item.slug ? `/${col}/${encodeURIComponent(item.slug)}` : '';
+    return `<div class="item-row">
+      <div class="item-main">${lead}<div class="item-info"><div class="item-title">${esc(title)}</div><div class="item-meta">${meta}</div></div></div>
+      <div class="item-btns">
+        <button type="button" class="icon-btn" data-move="${i}:-1" title="Move up" ${i === 0 ? 'disabled' : ''}>▲</button>
+        <button type="button" class="icon-btn" data-move="${i}:1" title="Move down" ${i === len - 1 ? 'disabled' : ''}>▼</button>
+        ${viewHref ? `<a class="icon-btn" href="${viewHref}" target="_blank" rel="noopener" title="View on site"><i class="fa-solid fa-eye"></i></a>` : ''}
+        <button type="button" class="icon-btn" data-edit="${esc(item.id)}" title="Edit"><i class="fa-solid fa-pen"></i></button>
+        <button type="button" class="icon-btn danger" data-del="${esc(item.id)}" title="Delete"><i class="fa-solid fa-trash"></i></button>
+      </div>
+    </div>`;
+  }
+
+  function renderCollection(panel, col) {
+    const m = COL_META[col];
+    const items = DATA[col] || [];
+    panel.innerHTML = `
+      <div class="panel-head">
+        <div>
+          <h1>${ghostSVG(m.color, 24)} ${m.title}</h1>
+          <p>${m.desc}</p>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="btn btn-pac btn-sm" id="add-btn"><i class="fa-solid fa-plus"></i> ADD ${m.singular}</button>
+        </div>
+      </div>
+      ${items.length
+        ? `<div class="item-list">${items.map((it, i) => itemRowHtml(col, it, i, items.length)).join('')}</div>`
+        : `<div class="maze-box empty">${ghostSVG(COLORS.fright, 44)}<br>NO ${m.title} YET<br><span style="font-size:8px">CLICK "ADD ${m.singular}" TO CREATE ONE</span></div>`}`;
+
+    $('#add-btn').addEventListener('click', () => openItemModal(col, null));
+    $$('[data-edit]', panel).forEach((b) => b.addEventListener('click', () => {
+      const item = items.find((x) => x.id === b.dataset.edit);
+      if (item) openItemModal(col, item);
+    }));
+    $$('[data-del]', panel).forEach((b) => b.addEventListener('click', async () => {
+      const item = items.find((x) => x.id === b.dataset.del);
+      if (!item || !confirm(`Delete "${item.title || item.name || item.platform || item.role || 'this item'}"?`)) return;
+      try {
+        await api(`/api/admin/${col}/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
+        DATA[col] = DATA[col].filter((x) => x.id !== item.id);
+        renderNav();
+        renderCollection(panel, col);
+        savedToast('DELETED!');
+      } catch (err) {
+        toast(err.message, true);
+      }
+    }));
+    $$('[data-move]', panel).forEach((b) => b.addEventListener('click', async () => {
+      const [idxS, dirS] = b.dataset.move.split(':');
+      const idx = Number(idxS);
+      const nextIdx = idx + Number(dirS);
+      if (nextIdx < 0 || nextIdx >= items.length) return;
+      const arr = [...items];
+      [arr[idx], arr[nextIdx]] = [arr[nextIdx], arr[idx]];
+      try {
+        DATA[col] = await api(`/api/admin/${col}/reorder`, { method: 'POST', body: { ids: arr.map((x) => x.id) } });
+        renderCollection(panel, col);
+        savedToast('ORDER UPDATED!');
+      } catch (err) {
+        toast(err.message, true);
+      }
+    }));
+  }
+
+  function itemFormFields(col, item = {}) {
+    const today = new Date().toISOString().slice(0, 10);
+    if (col === 'writeups') {
+      return `<div class="form-grid">
+        <div class="field span-2"><label>TITLE</label><input type="text" name="title" value="${esc(item.title)}" required></div>
+        <div class="field"><label>SLUG (URL)</label><input type="text" name="slug" value="${esc(item.slug)}" placeholder="auto-generated-from-title"></div>
+        <div class="field"><label>DATE</label><input type="date" name="date" value="${esc(item.date || today)}"></div>
+        <div class="field">
+          <label>CATEGORY</label>
+          <input type="text" name="category" list="cat-list" value="${esc(item.category || 'Bug Bounty')}">
+          <datalist id="cat-list"><option value="Bug Bounty"><option value="CTF"><option value="DFIR"><option value="Research"></datalist>
+        </div>
+        <div class="field">
+          <label>DIFFICULTY</label>
+          <select name="difficulty">
+            ${['', 'Easy', 'Medium', 'Hard', 'Insane'].map((d) => `<option value="${d}" ${item.difficulty === d ? 'selected' : ''}>${d || '— None —'}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label>PLATFORM</label><input type="text" name="platform" value="${esc(item.platform)}" placeholder="HackerOne, HackTheBox, Notes..."></div>
+        <div class="field"><label>TAGS (COMMA SEPARATED)</label><input type="text" name="tags" value="${esc((item.tags || []).join(', '))}" placeholder="xss, recon, dfir"></div>
+        <div class="field span-2"><label>SUMMARY</label><textarea name="summary" rows="2" placeholder="Short description shown on the card...">${esc(item.summary)}</textarea></div>
+        <div class="span-2">${uploadField({ name: 'cover', label: 'COVER IMAGE', value: item.cover || '', accept: 'image/*' })}</div>
+        <div class="field span-2"><div class="check-row">
+          <label class="check"><input type="checkbox" name="published" ${item.published !== false ? 'checked' : ''}> PUBLISHED</label>
+          <label class="check"><input type="checkbox" name="featured" ${item.featured ? 'checked' : ''}> FEATURED</label>
+        </div></div>
+        ${mdEditor({ name: 'content', label: 'CONTENT (MARKDOWN)', value: item.content || '' })}
+      </div>`;
+    }
+    if (col === 'projects') {
+      return `<div class="form-grid">
+        <div class="field span-2"><label>TITLE</label><input type="text" name="title" value="${esc(item.title)}" required></div>
+        <div class="field"><label>SLUG (URL)</label><input type="text" name="slug" value="${esc(item.slug)}" placeholder="auto-generated-from-title"></div>
+        <div class="field"><label>DATE</label><input type="date" name="date" value="${esc(item.date || today)}"></div>
+        <div class="field"><label>GITHUB URL</label><input type="url" name="github" value="${esc(item.github)}" placeholder="https://github.com/..."></div>
+        <div class="field"><label>LIVE DEMO URL</label><input type="url" name="demo" value="${esc(item.demo)}" placeholder="https://..."></div>
+        <div class="field span-2"><label>TAGS (COMMA SEPARATED)</label><input type="text" name="tags" value="${esc((item.tags || []).join(', '))}" placeholder="python, recon, security"></div>
+        <div class="field span-2"><label>SUMMARY</label><textarea name="summary" rows="2">${esc(item.summary)}</textarea></div>
+        <div class="span-2">${uploadField({ name: 'image', label: 'PROJECT IMAGE', value: item.image || '', accept: 'image/*' })}</div>
+        <div class="field span-2"><div class="check-row">
+          <label class="check"><input type="checkbox" name="published" ${item.published !== false ? 'checked' : ''}> PUBLISHED</label>
+          <label class="check"><input type="checkbox" name="featured" ${item.featured ? 'checked' : ''}> FEATURED</label>
+        </div></div>
+        ${mdEditor({ name: 'content', label: 'DETAILS (MARKDOWN)', value: item.content || '' })}
+      </div>`;
+    }
+    if (col === 'certificates') {
+      return `<div class="form-grid">
+        <div class="field span-2"><label>TITLE</label><input type="text" name="title" value="${esc(item.title)}" required></div>
+        <div class="field"><label>ISSUER</label><input type="text" name="issuer" value="${esc(item.issuer)}" placeholder="eLearnSecurity, OffSec, HTB..."></div>
+        <div class="field"><label>DATE</label><input type="date" name="date" value="${esc(item.date || today)}"></div>
+        <div class="field"><label>CREDENTIAL ID</label><input type="text" name="credentialId" value="${esc(item.credentialId)}"></div>
+        <div class="field"><label>VERIFICATION URL</label><input type="url" name="url" value="${esc(item.url)}" placeholder="https://..."></div>
+        <div class="span-2">${uploadField({ name: 'image', label: 'CERTIFICATE IMAGE OR PDF', value: item.image || '', accept: 'image/*,.pdf,application/pdf' })}</div>
+      </div>`;
+    }
+    if (col === 'socials') {
+      return `<div class="form-grid">
+        <div class="field"><label>PLATFORM</label><input type="text" name="platform" value="${esc(item.platform)}" required placeholder="GitHub"></div>
+        <div class="field"><label>URL</label><input type="url" name="url" value="${esc(item.url)}" required placeholder="https://..."></div>
+        <div class="field span-2">
+          <label>FONTAWESOME ICON CLASS</label>
+          <input type="text" name="icon" value="${esc(item.icon || 'fa-solid fa-link')}" placeholder="fa-brands fa-github">
+          <div class="icon-presets">
+            ${SOCIAL_PRESETS.map((p) => `<button type="button" class="icon-chip" data-icon-pick="${p.icon}" data-plat-pick="${esc(p.label)}"><i class="${p.icon}"></i> ${esc(p.label)}</button>`).join('')}
+          </div>
+        </div>
+      </div>`;
+    }
+    if (col === 'skills') {
+      const lv = item.level ?? 80;
+      return `<div class="form-grid">
+        <div class="field"><label>SKILL NAME</label><input type="text" name="name" value="${esc(item.name)}" required></div>
+        <div class="field"><label>CATEGORY</label><input type="text" name="category" list="skill-cats" value="${esc(item.category || 'Offensive')}"><datalist id="skill-cats"><option value="Offensive"><option value="Forensics"><option value="Tools"><option value="Programming"></datalist></div>
+        <div class="field span-2">
+          <label>LEVEL</label>
+          <div class="range-row">
+            <input type="range" name="level" min="0" max="100" value="${Number(lv)}">
+            <span class="range-val" id="lv-out">${Number(lv)}%</span>
+          </div>
+        </div>
+      </div>`;
+    }
+    if (col === 'experience') {
+      return `<div class="form-grid">
+        <div class="field"><label>ROLE / TITLE</label><input type="text" name="role" value="${esc(item.role)}" required></div>
+        <div class="field"><label>COMPANY / PLATFORM</label><input type="text" name="company" value="${esc(item.company)}"></div>
+        <div class="field"><label>PERIOD</label><input type="text" name="period" value="${esc(item.period)}" placeholder="2024 — Present"></div>
+        <div class="field"><label>URL (OPTIONAL)</label><input type="url" name="url" value="${esc(item.url)}" placeholder="https://..."></div>
+        <div class="field span-2"><label>DESCRIPTION</label><textarea name="description" rows="4">${esc(item.description)}</textarea></div>
+      </div>`;
+    }
+    return '';
+  }
+
+  function openItemModal(col, existing) {
+    const m = COL_META[col];
+    const isEdit = !!existing;
+    openModal(`${isEdit ? 'EDIT' : 'ADD'} ${m.singular}`, `
+      <form id="item-form">
+        ${itemFormFields(col, existing || {})}
+        <div class="modal-foot">
+          <button type="button" class="btn btn-red btn-sm" data-close-modal>CANCEL</button>
+          <button type="submit" class="btn btn-pac btn-sm"><i class="fa-solid fa-floppy-disk"></i> ${isEdit ? 'UPDATE' : 'CREATE'}</button>
+        </div>
+      </form>`);
+    const bodyEl = $('#modal-body');
+    bindUploadFields(bodyEl);
+    bindMdEditors(bodyEl);
+    const rng = bodyEl.querySelector('input[type="range"][name="level"]');
+    if (rng) rng.addEventListener('input', () => { $('#lv-out').textContent = rng.value + '%'; });
+    $$('[data-icon-pick]', bodyEl).forEach((b) => b.addEventListener('click', () => {
+      bodyEl.querySelector('[name="icon"]').value = b.dataset.iconPick;
+      const plat = bodyEl.querySelector('[name="platform"]');
+      if (!plat.value.trim()) plat.value = b.dataset.platPick;
+    }));
+
+    $('#item-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const fd = new FormData(form);
+      const payload = {};
+      for (const [k, v] of fd.entries()) {
+        if (k === 'published' || k === 'featured') continue;
+        payload[k] = v;
+      }
+      if (col === 'writeups' || col === 'projects') {
+        payload.published = form.published.checked;
+        payload.featured = form.featured.checked;
+      }
+      if (col === 'skills') payload.level = Number(payload.level) || 0;
+
+      const btn = form.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      try {
+        if (isEdit) {
+          const updated = await api(`/api/admin/${col}/${encodeURIComponent(existing.id)}`, { method: 'PUT', body: payload });
+          const i = DATA[col].findIndex((x) => x.id === existing.id);
+          if (i >= 0) DATA[col][i] = updated;
+          savedToast('UPDATED!');
+        } else {
+          const created = await api(`/api/admin/${col}`, { method: 'POST', body: payload });
+          if (MODE === 'local') DATA[col].unshift(created);
+          savedToast('CREATED!');
+        }
+        closeModal();
+        renderNav();
+        renderCollection($('#panel'), col);
+      } catch (err) {
+        toast(err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+
+  // ------------------------------------------------------------ UPLOADS
+  async function renderUploads(panel) {
+    panel.innerHTML = `
+      <div class="panel-head">
+        <div>
+          <h1>${ghostSVG(COLORS.pinky, 24)} MEDIA / UPLOADS</h1>
+          <p>Upload images or PDFs (up to 20 MB) to use inside writeups, projects and certificates.</p>
+        </div>
+        <div class="panel-actions">
+          <input type="file" id="media-file" class="hidden-file" accept="image/*,.pdf,application/pdf" multiple>
+          <button type="button" class="btn btn-pac btn-sm" id="media-up-btn"><i class="fa-solid fa-upload"></i> UPLOAD FILES</button>
+        </div>
+      </div>
+      <div id="media-body"><p style="color:var(--dim);font-family:var(--pixel);font-size:9px">LOADING...</p></div>`;
+
+    const drawList = () => {
+      const box = $('#media-body');
+      if (!UPLOADS.length) {
+        box.innerHTML = `<div class="maze-box empty">${ghostSVG(COLORS.fright, 44)}<br>NO UPLOADED FILES YET</div>`;
+        return;
+      }
+      box.innerHTML = `<div class="media-grid">${UPLOADS.map((f) => {
+        const isPdf = /\.pdf$/i.test(f.name);
+        return `<div class="media-card">
+          <div class="media-thumb">${isPdf ? '<i class="fa-solid fa-file-pdf"></i>' : `<img src="${esc(f.url)}" alt="${esc(f.name)}" loading="lazy">`}</div>
+          <div class="media-info">
+            <div class="media-name">${esc(f.name)}</div>
+            <div class="media-size">${fmtBytes(f.size)}</div>
+            <div class="media-actions">
+              <button type="button" class="icon-btn" data-copy="${esc(f.url)}" title="Copy URL"><i class="fa-solid fa-link"></i></button>
+              <button type="button" class="icon-btn" data-copy="${isPdf ? `[PDF](${esc(f.url)})` : `![](${esc(f.url)})`}" title="Copy Markdown"><i class="fa-brands fa-markdown"></i></button>
+              <a class="icon-btn" href="${esc(f.url)}" target="_blank" rel="noopener" title="Open"><i class="fa-solid fa-up-right-from-square"></i></a>
+              <button type="button" class="icon-btn danger" data-del-file="${esc(f.name)}" title="Delete"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        </div>`;
+      }).join('')}</div>`;
+      $$('[data-copy]', box).forEach((b) => b.addEventListener('click', () => {
+        navigator.clipboard.writeText(b.dataset.copy).then(() => toast('COPIED!'));
+      }));
+      $$('[data-del-file]', box).forEach((b) => b.addEventListener('click', async () => {
+        const name = b.dataset.delFile;
+        if (!confirm(`Delete "${name}"?`)) return;
+        try {
+          await api(`/api/admin/uploads/${encodeURIComponent(name)}`, { method: 'DELETE' });
+          UPLOADS = UPLOADS.filter((x) => x.name !== name);
+          drawList();
+          savedToast('FILE DELETED!');
+        } catch (err) {
+          toast(err.message, true);
+        }
+      }));
+    };
+
+    try {
+      UPLOADS = await api('/api/admin/uploads');
+      drawList();
+    } catch (err) {
+      $('#media-body').innerHTML = `<p class="c-red">${esc(err.message)}</p>`;
+    }
+
+    const fileInp = $('#media-file');
+    $('#media-up-btn').addEventListener('click', () => fileInp.click());
+    fileInp.addEventListener('change', async () => {
+      const files = [...fileInp.files];
+      if (!files.length) return;
+      for (const f of files) {
+        try {
+          await uploadFile(f);
+        } catch (err) {
+          toast(`${f.name}: ${err.message}`, true);
+        }
+      }
+      fileInp.value = '';
+      UPLOADS = await api('/api/admin/uploads');
+      drawList();
+      savedToast('UPLOAD COMPLETE!');
+    });
+  }
+
+  // ------------------------------------------------------------ SECURITY & BACKUP
+  function renderSecurity(panel) {
+    const isGh = MODE === 'github';
+    panel.innerHTML = `
+      <div class="panel-head">
+        <div>
+          <h1>${ghostSVG(COLORS.clyde, 24)} SECURITY &amp; BACKUP</h1>
+          <p>${isGh ? 'Manage your GitHub connection and export / import backups.' : 'Change your admin password or export / import all site data as JSON.'}</p>
+        </div>
+      </div>
+
+      ${isGh ? `
+      <div class="maze-box panel-card">
+        <h2><i class="fa-brands fa-github"></i> GITHUB PAGES CONNECTION</h2>
+        <div class="gh-info-box">
+          <div><b>Repository:</b> <code>${esc(GH.repo)}</code></div>
+          <div><b>Branch:</b> <code>${esc(GH.branch)}</code></div>
+          <div><b>Data file:</b> <code>${GH_DATA_PATH}</code></div>
+          <div style="margin-top:8px;color:var(--dim)">Every save commits directly to GitHub. GitHub Actions rebuilds and publishes <code>https://yut3ev.github.io</code> in ~30–60 seconds.</div>
+        </div>
+        <div class="backup-row">
+          <a href="https://github.com/${esc(GH.repo)}/actions" target="_blank" rel="noopener" class="btn btn-cyan btn-sm"><i class="fa-solid fa-play"></i> VIEW DEPLOYS</a>
+          <button type="button" id="gh-refresh-btn" class="btn btn-pac btn-sm"><i class="fa-solid fa-rotate"></i> RELOAD FROM GITHUB</button>
+        </div>
+      </div>` : `
+      <div class="maze-box panel-card">
+        <h2><i class="fa-solid fa-key"></i> CHANGE ADMIN PASSWORD</h2>
+        <form id="pw-form" class="form-grid">
+          <div class="field"><label>CURRENT PASSWORD</label><input type="password" name="current" required></div>
+          <div class="field"><label>NEW PASSWORD (MIN 8 CHARS)</label><input type="password" name="next" minlength="8" required></div>
+          <div class="span-2">
+            <button type="submit" class="btn btn-pac btn-sm"><i class="fa-solid fa-shield-halved"></i> UPDATE PASSWORD</button>
+          </div>
+        </form>
+      </div>`}
+
+      <div class="maze-box panel-card">
+        <h2><i class="fa-solid fa-database"></i> DATA BACKUP</h2>
+        <p style="color:var(--dim);margin:0 0 18px;font-size:13.5px">Export your profile, writeups, projects, certificates, socials, skills and experience as a JSON backup.</p>
+        <div class="backup-row">
+          <button type="button" id="export-btn" class="btn btn-cyan btn-sm"><i class="fa-solid fa-download"></i> EXPORT JSON</button>
+          <input type="file" id="import-file" class="hidden-file" accept=".json,application/json">
+          <button type="button" id="import-btn" class="btn btn-pink btn-sm"><i class="fa-solid fa-file-import"></i> IMPORT JSON</button>
+        </div>
+      </div>`;
+
+    if (isGh) {
+      $('#gh-refresh-btn').addEventListener('click', async () => {
+        try {
+          DATA = await ghLoadSite();
+          renderNav();
+          toast('RELOADED FROM GITHUB!');
+        } catch (err) {
+          toast(err.message, true);
+        }
+      });
+    } else {
+      $('#pw-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        try {
+          await localApi('/api/admin/password', { method: 'POST', body: { current: fd.get('current'), next: fd.get('next') } });
+          DATA.meta = { ...(DATA.meta || {}), initialPassword: false };
+          $('#pw-warn').hidden = true;
+          e.target.reset();
+          toast('PASSWORD UPDATED!');
+        } catch (err) {
+          toast(err.message, true);
+        }
+      });
+    }
+
+    $('#export-btn').addEventListener('click', () => {
+      if (MODE === 'local') {
+        location.href = '/api/admin/export';
+        return;
+      }
+      const { meta, auth, ...clean } = DATA;
+      const blob = new Blob([JSON.stringify(clean, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `yutaev-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    });
+
+    const impInp = $('#import-file');
+    $('#import-btn').addEventListener('click', () => impInp.click());
+    impInp.addEventListener('change', async () => {
+      const file = impInp.files[0];
+      if (!file) return;
+      if (!confirm('Importing a backup will overwrite your current site data. Continue?')) { impInp.value = ''; return; }
+      try {
+        const json = JSON.parse(await file.text());
+        await api('/api/admin/import', { method: 'POST', body: json });
+        DATA = await api('/api/admin/data');
+        renderNav();
+        savedToast('BACKUP IMPORTED!');
+      } catch (err) {
+        toast(err.message || 'Invalid JSON file', true);
+      } finally {
+        impInp.value = '';
+      }
+    });
+  }
+
+  // ------------------------------------------------------------ events & init
+  $('#login-ghosts').innerHTML = [COLORS.blinky, COLORS.pinky, COLORS.inky, COLORS.clyde].map((c) => ghostSVG(c, 32, 'left')).join('');
+
+  $('#login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = $('#login-err');
+    errEl.hidden = true;
+    try {
+      await localApi('/api/login', { method: 'POST', body: { password: $('#login-pw').value } });
+      DATA = await localApi('/api/admin/data');
+      showDash();
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.hidden = false;
+    }
+  });
+
+  $('#gh-login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = $('#gh-login-err');
+    errEl.hidden = true;
+    const repo = $('#gh-repo').value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
+    const branch = $('#gh-branch').value.trim() || 'main';
+    const token = $('#gh-token').value.trim();
+    const remember = $('#gh-remember').checked;
+    GH = { repo, branch, token, sha: '' };
+    const btn = e.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    try {
+      DATA = await ghLoadSite();
+      saveGhAuth(GH, remember);
+      showDash();
+      toast('CONNECTED TO GITHUB!');
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.hidden = false;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('#logout-btn').addEventListener('click', async () => {
+    if (MODE === 'local') {
+      try { await localApi('/api/logout', { method: 'POST' }); } catch { /* ignore */ }
+    } else {
+      clearGhAuth();
+    }
+    DATA = null;
+    showLogin();
+  });
+
+  $('#adm-nav').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tab]');
+    if (b) goTab(b.dataset.tab);
+  });
+  $('#pw-warn-btn').addEventListener('click', () => goTab('security'));
+  $('#side-toggle').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+
+  $('#modal').addEventListener('click', (e) => {
+    if (e.target.closest('[data-close-modal]')) closeModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('#modal').hidden) closeModal();
+  });
+
+  (async function init() {
+    try {
+      const r = await fetch('/api/me', { credentials: 'same-origin' });
+      const ct = r.headers.get('content-type') || '';
+      if (r.ok && ct.includes('application/json')) {
+        MODE = 'local';
+        const me = await r.json();
+        if (me.admin) {
+          DATA = await localApi('/api/admin/data');
+          showDash();
+        } else {
+          showLogin();
+        }
+        return;
+      }
+    } catch { /* static host */ }
+
+    MODE = 'github';
+    const saved = loadSavedGh();
+    if (saved?.token && saved?.repo) {
+      GH = { repo: saved.repo, branch: saved.branch || 'main', token: saved.token, sha: '' };
+      try {
+        DATA = await ghLoadSite();
+        showDash();
+        return;
+      } catch {
+        clearGhAuth();
+      }
+    }
+    showLogin();
+  })();
+})();
