@@ -8,6 +8,7 @@
   let STATIC_MODE = false;
   let POST_VIEWS = {};
   let LANG = localStorage.getItem('pm_lang') === 'ar' ? 'ar' : 'en';
+  let THEME = localStorage.getItem('pm_theme') === 'light' ? 'light' : 'dark';
   const normPath = (p) => {
     const s = String(p || '/').trim();
     return s.length > 1 ? s.replace(/\/+$/, '') || '/' : '/';
@@ -810,7 +811,7 @@
     sc.setAttribute('data-reactions-enabled', '1');
     sc.setAttribute('data-emit-metadata', '0');
     sc.setAttribute('data-input-position', 'top');
-    sc.setAttribute('data-theme', 'dark_high_contrast');
+    sc.setAttribute('data-theme', THEME === 'light' ? 'light' : 'dark_high_contrast');
     sc.setAttribute('data-lang', LANG === 'ar' ? 'ar' : 'en');
     container.appendChild(sc);
   }
@@ -1178,8 +1179,27 @@
     $('#hiscore').textContent = pad(Math.max(hi, best));
     window.PacAch?.updateCount();
   }
+  function applyTheme() {
+    document.documentElement.dataset.theme = THEME;
+    const tb = $('#theme-btn');
+    if (tb) {
+      tb.innerHTML = `<i class="fa-solid ${THEME === 'light' ? 'fa-moon' : 'fa-sun'}"></i>`;
+      tb.title = THEME === 'light' ? 'Switch to Night Mode' : 'Switch to Day Mode';
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', THEME === 'light' ? '#f4f6ff' : '#000000');
+  }
+  function syncGiscusTheme() {
+    const iframe = document.querySelector('iframe.giscus-frame');
+    if (!iframe?.contentWindow) return;
+    iframe.contentWindow.postMessage(
+      { giscus: { setConfig: { theme: THEME === 'light' ? 'light' : 'dark_high_contrast' } } },
+      'https://giscus.app'
+    );
+  }
   function renderChrome() {
     const s = SITE.settings;
+    applyTheme();
     applyLang();
     updateSfxBtn();
     const brandRaw = String(s.siteName || 'YUTAEV').trim().toUpperCase();
@@ -1305,6 +1325,13 @@
   $('#lightbox').addEventListener('click', () => { $('#lightbox').hidden = true; });
   $('#nav-toggle').addEventListener('click', () => $('#nav-links').classList.toggle('open'));
   $('#sfx-btn').addEventListener('click', () => { window.PacSfx?.toggleMute(); updateSfxBtn(); });
+  $('#theme-btn').addEventListener('click', () => {
+    THEME = THEME === 'light' ? 'dark' : 'light';
+    localStorage.setItem('pm_theme', THEME);
+    window.PacSfx?.click();
+    applyTheme();
+    syncGiscusTheme();
+  });
   $('#lang-btn').addEventListener('click', () => {
     LANG = LANG === 'ar' ? 'en' : 'ar';
     localStorage.setItem('pm_lang', LANG);
@@ -1347,6 +1374,7 @@
   }
 
   (async function init() {
+    applyTheme();
     boot();
     try {
       const r = await fetch('/api/site', { credentials: 'same-origin' });

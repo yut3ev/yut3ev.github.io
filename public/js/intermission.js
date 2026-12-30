@@ -62,12 +62,13 @@
     }
     draw() {
       const { ctx, w, h } = this; const cy = h / 2;
+      const light = document.documentElement.dataset.theme === 'light';
       ctx.clearRect(0, 0, w, h);
       // corridor walls
-      ctx.strokeStyle = '#2121de'; ctx.lineWidth = 2;
+      ctx.strokeStyle = light ? '#1d35d4' : '#2121de'; ctx.lineWidth = 2;
       for (const y of [6, 12, h - 12, h - 6]) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
       // dots
-      ctx.fillStyle = '#ffb8ae';
+      ctx.fillStyle = light ? '#d96b00' : '#ffb8ae';
       for (const d of this.dots) ctx.fillRect(d - 2, cy - 2, 4, 4);
       if (this.pelletOn && Math.floor(this.t * 4) % 2 === 0) { ctx.beginPath(); ctx.arc(this.pellet, cy, 7, 0, Math.PI * 2); ctx.fill(); }
       // ghosts
@@ -77,14 +78,24 @@
           drawGhost(ctx, gh.x, cy, 30, gh.color, { x: this.phase === 'chase' ? 1 : -1, y: 0 }, this.phase === 'hunt' ? 'fright' : 'normal', this.t, flash);
         } else if (gh.eyes) {
           if (gh.pop > 0) {
-            ctx.fillStyle = '#00ffff'; ctx.font = '10px "Press Start 2P", monospace'; ctx.textAlign = 'center';
+            ctx.fillStyle = light ? '#0077b6' : '#00ffff'; ctx.font = '10px "Press Start 2P", monospace'; ctx.textAlign = 'center';
             ctx.fillText(String(gh.score), gh.popX, cy + 5);
           } else drawGhost(ctx, gh.x, cy, 30, gh.color, { x: 1, y: 0 }, 'eaten', this.t);
         }
       }
       // pac
       const mouth = Math.abs(Math.sin(this.t * 14));
-      drawPac(ctx, this.pac.x, cy, this.phase === 'hunt' ? 18 : 15, { x: this.phase === 'chase' ? 1 : -1, y: 0 }, mouth);
+      const pr = this.phase === 'hunt' ? 18 : 15;
+      drawPac(ctx, this.pac.x, cy, pr, { x: this.phase === 'chase' ? 1 : -1, y: 0 }, mouth);
+      if (light) {
+        const dir = this.phase === 'chase' ? 1 : -1;
+        const ang = Math.atan2(0, dir);
+        const m = Math.max(0.02, mouth) * Math.PI * 0.27;
+        ctx.strokeStyle = '#1d35d4'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(this.pac.x, cy);
+        ctx.arc(this.pac.x, cy, pr, ang + m, ang + Math.PI * 2 - m);
+        ctx.closePath(); ctx.stroke();
+      }
     }
     destroy() { cancelAnimationFrame(this.raf); window.removeEventListener('resize', this.onResize); }
   }
