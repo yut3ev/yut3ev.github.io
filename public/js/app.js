@@ -438,7 +438,7 @@
           <h1 class="hero-name">${esc(s.name)}</h1>
           <p class="hero-role">&gt; <span id="typed"></span><span class="caret">█</span></p>
           <p class="hero-tagline">${esc(s.tagline)}</p>
-          ${s.available ? `<p class="status"><span class="pellet-live"></span>${esc(s.availableText)}</p><br>` : ''}
+          ${s.available ? `<p class="status">${esc(s.availableText)}</p><br>` : ''}
           <div class="hero-cta">
             <a class="btn btn-pac" href="/writeups" id="hero-start">${t('press_start')}</a>
             <a class="btn btn-cyan" href="#contact">${t('insert_coin')}</a>
