@@ -253,7 +253,7 @@
       return { html: sanitizeHtml(raw) };
     }
     if (url === '/api/admin/settings' && method === 'PUT') {
-      const allowed = ['siteName', 'name', 'title', 'roles', 'tagline', 'about', 'avatar', 'location', 'email', 'resume', 'available', 'availableText', 'seoDescription', 'footerText', 'siteUrl', 'telemetryUrl', 'giscusEnabled', 'giscusRepo', 'giscusRepoId', 'giscusCategory', 'giscusCategoryId'];
+      const allowed = ['siteName', 'name', 'title', 'roles', 'tagline', 'about', 'avatar', 'location', 'email', 'resume', 'available', 'availableText', 'seoDescription', 'footerText', 'siteUrl', 'telemetryUrl', 'pgpFingerprint', 'pgpPublicKey', 'securityExpires', 'giscusEnabled', 'giscusRepo', 'giscusRepoId', 'giscusCategory', 'giscusCategoryId'];
       for (const k of allowed) {
         if (!(k in body)) continue;
         let v = body[k];
@@ -848,6 +848,18 @@
             <label>TELEMETRY WORKER URL (CLOUDFLARE)</label>
             <input type="url" name="telemetryUrl" value="${esc(s.telemetryUrl || 'https://yutaev-telemetry.yutaev.workers.dev')}" placeholder="https://yutaev-telemetry.yutaev.workers.dev">
           </div>
+          <div class="field">
+            <label>PGP FINGERPRINT</label>
+            <input type="text" name="pgpFingerprint" dir="ltr" value="${esc(s.pgpFingerprint || '')}" placeholder="ABCD 1234 ...">
+          </div>
+          <div class="field">
+            <label>SECURITY.TXT EXPIRES (ISO UTC)</label>
+            <input type="text" name="securityExpires" dir="ltr" value="${esc(s.securityExpires || '2027-12-30T23:59:59.000Z')}" placeholder="2027-12-30T23:59:59.000Z">
+          </div>
+          <div class="field span-2">
+            <label>PGP PUBLIC KEY (ASCII-ARMORED)</label>
+            <textarea name="pgpPublicKey" rows="6" dir="ltr" placeholder="-----BEGIN PGP PUBLIC KEY BLOCK-----&#10;...&#10;-----END PGP PUBLIC KEY BLOCK-----">${esc(s.pgpPublicKey || '')}</textarea>
+          </div>
           <div class="field span-2">
             <div class="check-row">
               <label class="check"><input type="checkbox" name="giscusEnabled" ${s.giscusEnabled ? 'checked' : ''}> ENABLE GISCUS COMMENTS ON WRITEUPS</label>
@@ -896,6 +908,9 @@
         footerText: fd.get('footerText'),
         siteUrl: fd.get('siteUrl'),
         telemetryUrl: fd.get('telemetryUrl'),
+        pgpFingerprint: fd.get('pgpFingerprint'),
+        pgpPublicKey: fd.get('pgpPublicKey'),
+        securityExpires: fd.get('securityExpires'),
         giscusEnabled: e.target.giscusEnabled.checked,
         giscusRepo: fd.get('giscusRepo'),
         giscusRepoId: fd.get('giscusRepoId'),

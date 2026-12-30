@@ -38,7 +38,8 @@ const FIELDS = {
 const SLUGGED = new Set(['projects', 'writeups']);
 const SETTINGS_FIELDS = ['siteName', 'name', 'title', 'roles', 'tagline', 'about', 'avatar', 'location', 'email', 'resume',
   'available', 'availableText', 'seoDescription', 'footerText',
-  'siteUrl', 'telemetryUrl', 'giscusEnabled', 'giscusRepo', 'giscusRepoId', 'giscusCategory', 'giscusCategoryId'];
+  'siteUrl', 'telemetryUrl', 'pgpFingerprint', 'pgpPublicKey', 'securityExpires',
+  'giscusEnabled', 'giscusRepo', 'giscusRepoId', 'giscusCategory', 'giscusCategoryId'];
 
 // ---------------------------------------------------------------- helpers
 const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -291,6 +292,28 @@ app.delete('/api/admin/:col/:id', requireAdmin, colGuard, (req, res) => {
 });
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
+
+// ---- RFC 9116 security.txt & PGP public key
+app.get('/.well-known/security.txt', (req, res) => {
+  const s = db.settings || {};
+  const base = String(s.siteUrl || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+  const contact = s.email ? `mailto:${s.email}` : `${base}/#contact`;
+  const expires = s.securityExpires || '2027-12-30T23:59:59.000Z';
+  const lines = [
+    `Contact: ${contact}`,
+    `Expires: ${expires}`,
+    `Encryption: ${base}/pgp-key.asc`,
+    'Preferred-Languages: en, ar',
+    `Canonical: ${base}/.well-known/security.txt`,
+    `Acknowledgments: ${base}/hof/`,
+  ];
+  res.type('text/plain; charset=utf-8').send(lines.join('\n') + '\n');
+});
+app.get('/pgp-key.asc', (req, res) => {
+  const key = String(db.settings?.pgpPublicKey || '').trim();
+  const body = key || '# PGP public key not configured yet.\n# Add your ASCII-armored key from /admin -> Profile & Texts.\n';
+  res.type('text/plain; charset=utf-8').send(body + '\n');
+});
 
 // ---- static
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));

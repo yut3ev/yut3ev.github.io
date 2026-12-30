@@ -87,6 +87,7 @@ const sections = [
   ['hof', `Hall of Fame — ${brand}`, `Hall of Fame recognitions, CVEs and responsible disclosures by ${s.name || brand}.`, '0.8'],
   ['certificates', `Certificates — ${brand}`, `Certifications earned by ${s.name || brand}.`, '0.7'],
   ['cv', `CV — ${brand}`, `Interactive resume & CV for ${s.name || brand}.`, '0.85'],
+  ['pgp', `PGP & Security — ${brand}`, `PGP Public Key and RFC 9116 security.txt for ${s.name || brand}.`, '0.6'],
   ['play', `Arcade Mode — ${brand}`, `Play mini Pac-Man on ${brand}.`, '0.5'],
 ];
 for (const [route, title, desc, priority] of sections) {
@@ -174,4 +175,23 @@ Sitemap: ${baseUrl}/sitemap.xml
 `;
 fs.writeFileSync(path.join(OUT_DIR, 'robots.txt'), robots);
 
-console.log(`Built _site: ${urls.length} URLs, ${writeups.length} writeups in rss.xml, ${projects.length} projects.`);
+// 10. RFC 9116 /.well-known/security.txt & /pgp-key.asc
+const wkDir = path.join(OUT_DIR, '.well-known');
+fs.mkdirSync(wkDir, { recursive: true });
+const secContact = s.email ? `mailto:${s.email}` : `${baseUrl}/#contact`;
+const secExpires = s.securityExpires || '2027-12-30T23:59:59.000Z';
+const secTxt = [
+  `Contact: ${secContact}`,
+  `Expires: ${secExpires}`,
+  `Encryption: ${baseUrl}/pgp-key.asc`,
+  'Preferred-Languages: en, ar',
+  `Canonical: ${baseUrl}/.well-known/security.txt`,
+  `Acknowledgments: ${baseUrl}/hof/`,
+].join('\n') + '\n';
+fs.writeFileSync(path.join(wkDir, 'security.txt'), secTxt);
+
+const pgpKey = String(s.pgpPublicKey || '').trim()
+  || '# PGP public key not configured yet.\n# Add your ASCII-armored key from /admin -> Profile & Texts.\n';
+fs.writeFileSync(path.join(OUT_DIR, 'pgp-key.asc'), pgpKey + '\n');
+
+console.log(`Built _site: ${urls.length} URLs, ${writeups.length} writeups in rss.xml, ${projects.length} projects, security.txt & pgp-key.asc.`);

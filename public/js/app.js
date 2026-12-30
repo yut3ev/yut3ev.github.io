@@ -42,6 +42,11 @@
       static_pdf: 'UPLOADED PDF', cv_summary: 'SUMMARY', cv_exp: 'EXPERIENCE',
       cv_skills: 'SKILLS & TOOLS', cv_hof: 'HALL OF FAME & CVES', cv_projects: 'PROJECTS',
       cv_certs: 'CERTIFICATES', cv_writeups: 'SELECTED WRITEUPS', cv_sections: 'SECTIONS',
+      pgp_title: 'PGP & SECURITY.TXT', pgp_sub: 'Encrypted communication key & RFC 9116 vulnerability disclosure policy.',
+      pgp_fp: 'FINGERPRINT', copy_fp: 'COPY FINGERPRINT', copy_key: 'COPY PUBLIC KEY',
+      dl_asc: 'DOWNLOAD .ASC', pgp_key_lbl: 'ASCII-ARMORED PUBLIC KEY',
+      pgp_empty: 'No PGP public key configured yet. Add your key and fingerprint from /admin → Profile & Texts.',
+      pgp_usage: 'IMPORT VIA GPG', sectxt_lbl: 'RFC 9116 · /.WELL-KNOWN/SECURITY.TXT', view_raw: 'VIEW RAW',
     },
     ar: {
       nav_home: 'الرئيسية', nav_about: 'عني', nav_writeups: 'المقالات', nav_projects: 'المشاريع',
@@ -75,6 +80,11 @@
       static_pdf: 'نسخة PDF مرفوعة', cv_summary: 'نبذة', cv_exp: 'الخبرات',
       cv_skills: 'المهارات والأدوات', cv_hof: 'لوحة الشرف والثغرات', cv_projects: 'المشاريع',
       cv_certs: 'الشهادات', cv_writeups: 'أبرز المقالات والرايتبس', cv_sections: 'الأقسام',
+      pgp_title: 'مفتاح PGP و SECURITY.TXT', pgp_sub: 'مفتاح التواصل المشفّر وملف الإفصاح الأمني القياسي RFC 9116.',
+      pgp_fp: 'البصمة (FINGERPRINT)', copy_fp: 'نسخ البصمة', copy_key: 'نسخ المفتاح العام',
+      dl_asc: 'تحميل .ASC', pgp_key_lbl: 'المفتاح العام (PGP PUBLIC KEY)',
+      pgp_empty: 'لم يتم إضافة مفتاح PGP بعد. أضف المفتاح العام والبصمة من /admin → Profile & Texts.',
+      pgp_usage: 'الاستيراد عبر GPG', sectxt_lbl: 'ملف /.WELL-KNOWN/SECURITY.TXT', view_raw: 'عرض الخام',
     },
   };
   const t = (k) => (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k;
@@ -584,6 +594,69 @@
     }));
   }
 
+  function viewPgp() {
+    const s = SITE.settings || {};
+    const siteUrl = String(s.siteUrl || location.origin).replace(/\/+$/, '');
+    const fp = String(s.pgpFingerprint || '').trim();
+    const key = String(s.pgpPublicKey || '').trim();
+    const secTxt = [
+      `Contact: ${s.email ? `mailto:${s.email}` : `${siteUrl}/#contact`}`,
+      `Expires: ${s.securityExpires || '2027-12-30T23:59:59.000Z'}`,
+      `Encryption: ${siteUrl}/pgp-key.asc`,
+      'Preferred-Languages: en, ar',
+      `Canonical: ${siteUrl}/.well-known/security.txt`,
+      `Acknowledgments: ${siteUrl}/hof/`,
+    ].join('\n');
+    const gpgCmd = `curl -sL ${siteUrl}/pgp-key.asc | gpg --import`;
+
+    document.title = `PGP & Security — ${s.siteName || 'yutaev'}`;
+    app.innerHTML = `
+    <section class="container page-head">
+      <h1><i class="fa-solid fa-key" style="color:var(--pac)"></i> ${t('pgp_title')}</h1>
+      <p>${t('pgp_sub')}</p>
+    </section>
+
+    <section class="container pgp-wrap">
+      <div class="maze-box pgp-card">
+        <h2><i class="fa-solid fa-fingerprint"></i> ${t('pgp_fp')}</h2>
+        <div class="pgp-fp" dir="ltr"><code>${fp ? esc(fp) : 'NOT CONFIGURED YET'}</code></div>
+        ${fp ? `<div class="pgp-actions"><button type="button" class="btn btn-sm btn-pac" data-copy-txt="${esc(fp)}"><i class="fa-solid fa-copy"></i> ${t('copy_fp')}</button></div>` : ''}
+      </div>
+
+      <div class="maze-box pgp-card">
+        <h2><i class="fa-solid fa-lock"></i> ${t('pgp_key_lbl')}</h2>
+        ${key ? `
+          <pre class="pgp-pre" dir="ltr"><code>${esc(key)}</code></pre>
+          <div class="pgp-actions">
+            <button type="button" class="btn btn-sm btn-pac" data-copy-txt="${esc(key)}"><i class="fa-solid fa-copy"></i> ${t('copy_key')}</button>
+            <a class="btn btn-sm btn-cyan" href="/pgp-key.asc" download="yutaev-pgp.asc"><i class="fa-solid fa-download"></i> ${t('dl_asc')}</a>
+          </div>
+          <h2 style="margin-top:24px"><i class="fa-solid fa-terminal"></i> ${t('pgp_usage')}</h2>
+          <pre class="pgp-pre pgp-cmd" dir="ltr"><code>${esc(gpgCmd)}</code></pre>
+          <div class="pgp-actions">
+            <button type="button" class="btn btn-sm btn-pink" data-copy-txt="${esc(gpgCmd)}"><i class="fa-solid fa-copy"></i> COPY CMD</button>
+          </div>
+        ` : `<p class="pgp-empty">${t('pgp_empty')}</p>`}
+      </div>
+
+      <div class="maze-box pgp-card">
+        <h2><i class="fa-solid fa-shield-halved"></i> ${t('sectxt_lbl')}</h2>
+        <pre class="pgp-pre" dir="ltr"><code>${esc(secTxt)}</code></pre>
+        <div class="pgp-actions">
+          <a class="btn btn-sm btn-cyan" href="/.well-known/security.txt" target="_blank" rel="noopener"><i class="fa-solid fa-up-right-from-square"></i> ${t('view_raw')}</a>
+          <button type="button" class="btn btn-sm btn-pac" data-copy-txt="${esc(secTxt)}"><i class="fa-solid fa-copy"></i> COPY</button>
+        </div>
+      </div>
+    </section>`;
+
+    $$('[data-copy-txt]', app).forEach((b) => b.addEventListener('click', () => {
+      navigator.clipboard.writeText(b.dataset.copyTxt).then(() => {
+        window.PacSfx?.click();
+        toast(t('copied'));
+      });
+    }));
+  }
+
   function getRelatedWriteups(current) {
     const curTags = new Set((current.tags || []).map((x) => x.toLowerCase()));
     return SITE.writeups
@@ -875,7 +948,7 @@
       <div class="container footer-inner">
         <p>© ${new Date().getFullYear()} <b>${esc(s.siteName || s.name)}</b> · ${esc(s.name)}<br>${esc(s.footerText || '')}</p>
         <div class="socials">${socialLinks()}</div>
-        <p>CREDIT 01 · <a href="/play">${t('nav_play')} ▸</a></p>
+        <p>CREDIT 01 · <a href="/pgp">PGP</a> · <a href="/.well-known/security.txt" target="_blank" rel="noopener">SECURITY.TXT</a> · <a href="/play">${t('nav_play')} ▸</a></p>
       </div>`;
   }
 
@@ -918,6 +991,7 @@
     [/^\/hof\/?$/, viewHof],
     [/^\/certificates\/?$/, viewCerts],
     [/^\/cv\/?$/, viewCv],
+    [/^\/pgp\/?$/, viewPgp],
     [/^\/play\/?$/, viewPlay],
   ];
 
@@ -953,7 +1027,7 @@
     const a = e.target.closest('a');
     if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || a.target || a.hasAttribute('download')) return;
     const url = new URL(a.href, location.href);
-    if (url.origin !== location.origin || /^\/(admin|uploads|api|rss\.xml|sitemap\.xml|robots\.txt)/.test(url.pathname) || /\.\w{2,4}$/.test(url.pathname)) return;
+    if (url.origin !== location.origin || /^\/(admin|uploads|api|\.well-known|rss\.xml|sitemap\.xml|robots\.txt|pgp-key\.asc)/.test(url.pathname) || /\.\w{2,4}$/.test(url.pathname)) return;
     if (url.pathname === location.pathname && url.search === location.search && url.hash) {
       e.preventDefault(); document.getElementById(url.hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }); return;
     }
