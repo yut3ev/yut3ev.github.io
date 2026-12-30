@@ -552,7 +552,7 @@ const llmsTxt = [
   ...certs.map((c) => `- ${c.title} — ${c.issuer || ''}${c.date ? ` (${c.date})` : ''}`),
   '',
   '## Skills',
-  ...skills.map((sk) => `- ${sk.name} (${sk.category || 'Skill'}: ${sk.level}%)`),
+  ...skills.map((sk) => `- ${sk.name} (${sk.category || 'Skill'})`),
   '',
   '## Security Platforms',
   ...platforms.map((pl) => `- [${pl.name}](${pl.url}): ${pl.handle || ''} ${pl.rank ? `(${pl.rank})` : ''}`),

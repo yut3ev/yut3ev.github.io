@@ -297,29 +297,17 @@
     const colors = [COLORS.pac, COLORS.inky, COLORS.pinky, COLORS.clyde];
     return `<div class="skills-grid">${Object.entries(groups).map(([g, list], i) => {
       const c = colors[i % 4];
-      const avg = list.length ? Math.round(list.reduce((sum, x) => sum + (Number(x.level) || 0), 0) / list.length) : 0;
-      const tier = avg >= 85 ? 'S-RANK' : avg >= 75 ? 'A-RANK' : 'B-RANK';
       return `<div class="maze-box skill-group reveal" style="--accent:${c}">
         <div class="sg-head">
           <div class="sg-title">
             <span class="sg-ico">${ghostSVG(c, 20)}</span>
             <h3>${esc(g).toUpperCase()}</h3>
           </div>
-          <span class="sg-avg">AVG ${avg}%</span>
+          <span class="sg-avg">${list.length}</span>
         </div>
-        <div class="sg-list">
-          ${list.map((s) => {
-            const lvl = Math.max(0, Math.min(100, Number(s.level) || 0));
-            return `<div class="skill">
-              <div class="skill-top"><span class="skill-name">${esc(s.name)}</span><span class="skill-pct">${lvl}%</span></div>
-              <div class="skill-bar"><div class="skill-fill" data-w="${lvl}"></div></div>
-            </div>`;
-          }).join('')}
-        </div>
-        <div class="sg-foot">
-          <span>${list.length} ${list.length === 1 ? 'SKILL' : 'SKILLS'}</span>
-          <span class="sg-tier">${tier}</span>
-        </div>
+        <ul class="sg-list">
+          ${list.map((s) => `<li class="skill"><span class="skill-dot" aria-hidden="true">▸</span><span class="skill-name">${esc(s.name)}</span></li>`).join('')}
+        </ul>
       </div>`;
     }).join('')}</div>`;
   }
@@ -389,14 +377,8 @@
         <div class="cc-tile" style="--mc:${COLORS.inky}"><b>${SITE.certificates.length}</b><span>${t('certs')}</span></div>
       </div>
 
-      ${topSkills.length ? `<div class="cc-bars">
-        ${topSkills.map((sk) => {
-          const v = Math.max(0, Math.min(100, Number(sk.level) || 0));
-          return `<div class="cc-bar-row">
-            <div class="cc-bar-top"><span>${esc(sk.name)}</span><em>${v}%</em></div>
-            <div class="cc-bar-track"><div class="cc-bar-fill" style="width:${v}%"></div></div>
-          </div>`;
-        }).join('')}
+      ${topSkills.length ? `<div class="cc-tags">
+        ${topSkills.map((sk) => `<span class="cc-tag">${esc(sk.name)}</span>`).join('')}
       </div>` : ''}
 
       <div class="cc-patrol" aria-label="Squad ghosts">
@@ -677,7 +659,7 @@
             ${Object.entries(skillGroups).map(([cat, list]) => `<div class="cv-skill-cat">
               <h3>${esc(cat)}</h3>
               <div class="cv-skill-pills">
-                ${list.map((sk) => `<span class="cv-pill">${esc(sk.name)}${sk.level ? ` <small>${Number(sk.level)}%</small>` : ''}</span>`).join('')}
+                ${list.map((sk) => `<span class="cv-pill">${esc(sk.name)}</span>`).join('')}
               </div>
             </div>`).join('')}
           </div>
