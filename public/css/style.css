@@ -1390,6 +1390,7 @@ html[dir="rtl"] .plat-card:hover .plat-go { transform: translateX(-3px); }
   width: 130px;
   height: 130px;
   margin: 0;
+  padding: 0;
   border-radius: 50%;
   border: 3px solid var(--wall);
   background: radial-gradient(circle at 50% 42%, #0d1140, #04061a 74%);
@@ -1398,6 +1399,15 @@ html[dir="rtl"] .plat-card:hover .plat-go { transform: translateX(-3px); }
   place-items: center;
   overflow: hidden;
   z-index: 1;
+}
+.char-card .char-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 50%;
+  display: block;
+  transform: scale(1.03);
 }
 .cc-pac-svg {
   display: block;

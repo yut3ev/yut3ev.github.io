@@ -306,8 +306,8 @@ const defaultOgBuf = renderOgPng({
   tags: ['bug-bounty', 'dfir', 'pentesting'],
 });
 fs.writeFileSync(path.join(OG_DIR, 'default.png'), defaultOgBuf);
-const defaultImg = absUrl(baseUrl, s.avatar || '/og/default.png');
-personNode.image = defaultImg;
+const defaultImg = `${baseUrl}/og/default.png`;
+personNode.image = absUrl(baseUrl, s.avatar || '/og/default.png');
 
 // 3. Home, 404 & admin
 const homePre = `<div class="container" style="padding:40px 0">

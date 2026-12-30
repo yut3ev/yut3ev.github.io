@@ -9,7 +9,7 @@
     ],
     "tagline": "I hunt bugs, chase threats and investigate digital crime scenes — one dot at a time.",
     "about": "Hey, I'm **Muhamed Ashraf** — a Cyber Security Engineer, Bug Hunter and Digital Forensics Investigator.\n\nI spend my days breaking web applications before the bad guys do, reporting vulnerabilities through bug bounty programs, and digging through disk images, memory dumps and logs to reconstruct what really happened during an incident.\n\n> Every system is a maze. My job is to find every path the ghosts could take.\n\nOn this site you'll find my **writeups** (bug bounty, CTF and DFIR), **projects** and **certificates**.\n\n*Edit this text from the admin panel → Profile.*",
-    "avatar": "",
+    "avatar": "/uploads/avatar.jpg",
     "location": "Egypt",
     "email": "you@example.com",
     "resume": "",
