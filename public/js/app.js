@@ -417,8 +417,26 @@
     <section class="section container">
       ${secHead(t('scoreboard'), COLORS.clyde)}
       <div class="scoreboard">
-        ${[[SITE.writeups.length, t('writeups'), COLORS.blinky], [SITE.projects.length, t('projects'), COLORS.pinky], [(SITE.hof || []).length, t('hof_title'), COLORS.inky], [SITE.certificates.length, t('certs'), COLORS.clyde]]
-          .map(([n, l, c]) => `<div class="maze-box score-box reveal">${ghostSVG(c, 30)}<b data-count="${n}">0</b><span>${l}</span></div>`).join('')}
+        ${[
+          [SITE.writeups.length, t('writeups'), COLORS.blinky, '/writeups', 'STAGE 01'],
+          [SITE.projects.length, t('projects'), COLORS.pinky, '/projects', 'STAGE 02'],
+          [(SITE.hof || []).length, t('hof_title'), COLORS.inky, '/hof', 'STAGE 03'],
+          [SITE.certificates.length, t('certs'), COLORS.clyde, '/certificates', 'STAGE 04'],
+        ].map(([n, l, c, href, tag]) => `
+          <a class="maze-box score-box reveal" href="${href}" style="--sc:${c}">
+            <div class="sb-top">
+              <span class="sb-tag">${tag}</span>
+              <span class="sb-ico">${ghostSVG(c, 26)}</span>
+            </div>
+            <div class="sb-mid">
+              <b data-count="${n}">0</b>
+              <div class="sb-bar" aria-hidden="true"><i></i></div>
+            </div>
+            <div class="sb-foot">
+              <span class="sb-lbl">${l}</span>
+              <span class="sb-go" aria-hidden="true">▸</span>
+            </div>
+          </a>`).join('')}
       </div>
     </section>
 
