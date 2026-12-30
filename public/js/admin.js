@@ -9,6 +9,7 @@
   const GH_DATA_PATH = 'public/data/site.json';
   const GH_UPLOADS_DIR = 'public/uploads';
   const GH_STORE_KEY = 'pm_gh_auth';
+  const TEL_STORE_KEY = 'pm_telemetry_key';
 
   let MODE = 'local'; // 'local' | 'github'
   let GH = { repo: 'yut3ev/yut3ev.github.io', branch: 'main', token: '', sha: '' };
@@ -30,6 +31,7 @@
 
   const TABS = [
     { id: 'profile', label: 'PROFILE & TEXTS', icon: 'fa-solid fa-user-astronaut', color: COLORS.pac },
+    { id: 'analytics', label: 'ANALYTICS & SECURITY', icon: 'fa-solid fa-chart-line', color: '#3dff7a' },
     { id: 'writeups', label: 'WRITEUPS', icon: 'fa-solid fa-skull-crossbones', color: COLORS.blinky, col: 'writeups' },
     { id: 'projects', label: 'PROJECTS', icon: 'fa-solid fa-code', color: COLORS.pinky, col: 'projects' },
     { id: 'hof', label: 'HALL OF FAME', icon: 'fa-solid fa-shield-halved', color: COLORS.clyde, col: 'hof' },
@@ -231,7 +233,7 @@
       return { html: window.marked ? window.marked.parse(String(body?.markdown || ''), { gfm: true }) : `<pre>${esc(body?.markdown || '')}</pre>` };
     }
     if (url === '/api/admin/settings' && method === 'PUT') {
-      const allowed = ['siteName', 'name', 'title', 'roles', 'tagline', 'about', 'avatar', 'location', 'email', 'resume', 'available', 'availableText', 'seoDescription', 'footerText', 'siteUrl', 'giscusEnabled', 'giscusRepo', 'giscusRepoId', 'giscusCategory', 'giscusCategoryId'];
+      const allowed = ['siteName', 'name', 'title', 'roles', 'tagline', 'about', 'avatar', 'location', 'email', 'resume', 'available', 'availableText', 'seoDescription', 'footerText', 'siteUrl', 'telemetryUrl', 'giscusEnabled', 'giscusRepo', 'giscusRepoId', 'giscusCategory', 'giscusCategoryId'];
       for (const k of allowed) {
         if (!(k in body)) continue;
         let v = body[k];
@@ -536,6 +538,7 @@
   function renderTab() {
     const panel = $('#panel');
     if (TAB === 'profile') return renderProfile(panel);
+    if (TAB === 'analytics') return renderAnalytics(panel);
     if (TAB === 'writeups') return renderCollection(panel, 'writeups');
     if (TAB === 'projects') return renderCollection(panel, 'projects');
     if (TAB === 'certificates') return renderCollection(panel, 'certificates');
@@ -612,6 +615,10 @@
             <input type="url" name="siteUrl" value="${esc(s.siteUrl || 'https://yut3ev.github.io')}" placeholder="https://yut3ev.github.io">
           </div>
           <div class="field span-2">
+            <label>TELEMETRY WORKER URL (CLOUDFLARE)</label>
+            <input type="url" name="telemetryUrl" value="${esc(s.telemetryUrl || 'https://yutaev-telemetry.yutaev.workers.dev')}" placeholder="https://yutaev-telemetry.yutaev.workers.dev">
+          </div>
+          <div class="field span-2">
             <div class="check-row">
               <label class="check"><input type="checkbox" name="giscusEnabled" ${s.giscusEnabled ? 'checked' : ''}> ENABLE GISCUS COMMENTS ON WRITEUPS</label>
             </div>
@@ -658,6 +665,7 @@
         seoDescription: fd.get('seoDescription'),
         footerText: fd.get('footerText'),
         siteUrl: fd.get('siteUrl'),
+        telemetryUrl: fd.get('telemetryUrl'),
         giscusEnabled: e.target.giscusEnabled.checked,
         giscusRepo: fd.get('giscusRepo'),
         giscusRepoId: fd.get('giscusRepoId'),
@@ -965,6 +973,265 @@
         btn.disabled = false;
       }
     });
+  }
+
+  // ------------------------------------------------------------ ANALYTICS & SECURITY (CLOUDFLARE WORKER)
+  function getTelAuth() {
+    try {
+      const raw = sessionStorage.getItem(TEL_STORE_KEY) || localStorage.getItem(TEL_STORE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+  }
+  function saveTelAuth(url, key, remember) {
+    const s = JSON.stringify({ url, key });
+    sessionStorage.setItem(TEL_STORE_KEY, s);
+    if (remember) localStorage.setItem(TEL_STORE_KEY, s);
+    else localStorage.removeItem(TEL_STORE_KEY);
+  }
+  function clearTelAuth() {
+    sessionStorage.removeItem(TEL_STORE_KEY);
+    localStorage.removeItem(TEL_STORE_KEY);
+  }
+  const fmtTs = (ts) => {
+    const d = new Date(Number(ts));
+    return isNaN(d) ? '' : d.toLocaleString('en-GB', { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  };
+
+  async function telReq(baseUrl, path, key, opts = {}) {
+    const r = await fetch(`${baseUrl.replace(/\/+$/, '')}${path}`, {
+      ...opts,
+      headers: {
+        Authorization: `Bearer ${key}`,
+        ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(opts.headers || {}),
+      },
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+    return data;
+  }
+
+  async function renderAnalytics(panel) {
+    const defaultUrl = (DATA.settings?.telemetryUrl || 'https://yutaev-telemetry.yutaev.workers.dev').replace(/\/+$/, '');
+    const saved = getTelAuth();
+
+    const showConnect = (errMsg = '') => {
+      panel.innerHTML = `
+        <div class="panel-head">
+          <div>
+            <h1>${ghostSVG('#3dff7a', 24)} ANALYTICS &amp; SECURITY</h1>
+            <p>Live traffic, Real IP logs (Cloudflare <code>CF-Connecting-IP</code>), flood detection and IP blocklist.</p>
+          </div>
+        </div>
+        <div class="maze-box panel-card" style="max-width:600px">
+          <h2><i class="fa-solid fa-shield-halved"></i> CONNECT TO TELEMETRY WORKER</h2>
+          <form id="tel-connect-form">
+            <div class="field">
+              <label>CLOUDFLARE WORKER URL</label>
+              <input type="url" name="url" value="${esc(saved?.url || defaultUrl)}" required>
+            </div>
+            <div class="field">
+              <label>TELEMETRY ADMIN KEY</label>
+              <input type="password" name="key" placeholder="Saved in local data/telemetry-admin-key.txt" required>
+            </div>
+            <div class="check-row" style="margin-bottom:16px">
+              <label class="check"><input type="checkbox" name="remember" checked> REMEMBER ON THIS BROWSER</label>
+            </div>
+            ${errMsg ? `<p class="form-err">${esc(errMsg)}</p>` : ''}
+            <button type="submit" class="btn btn-pac btn-sm"><i class="fa-solid fa-plug"></i> CONNECT &amp; LOAD STATS</button>
+          </form>
+        </div>`;
+      $('#tel-connect-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const url = String(fd.get('url') || '').trim().replace(/\/+$/, '');
+        const key = String(fd.get('key') || '').trim();
+        const remember = e.target.remember.checked;
+        try {
+          await telReq(url, '/api/stats', key);
+          saveTelAuth(url, key, remember);
+          toast('TELEMETRY CONNECTED!');
+          renderAnalytics(panel);
+        } catch (err) {
+          showConnect(err.message);
+        }
+      });
+    };
+
+    if (!saved?.key || !saved?.url) return showConnect();
+
+    panel.innerHTML = `
+      <div class="panel-head">
+        <div>
+          <h1>${ghostSVG('#3dff7a', 24)} ANALYTICS &amp; SECURITY</h1>
+          <p>Loading live stats from <code>${esc(saved.url)}</code>...</p>
+        </div>
+      </div>`;
+
+    let stats;
+    try {
+      stats = await telReq(saved.url, '/api/stats', saved.key);
+    } catch (err) {
+      return showConnect(err.message);
+    }
+
+    const t = stats.totals || {};
+    const blockedSet = new Set((stats.blocked || []).map((b) => b.ip));
+
+    const doBlock = async (ip, reason = 'Manual block from /admin') => {
+      try {
+        await telReq(saved.url, '/api/block', saved.key, { method: 'POST', body: JSON.stringify({ ip, reason }) });
+        toast(`BLOCKED ${ip}`);
+        renderAnalytics(panel);
+      } catch (err) { toast(err.message, true); }
+    };
+    const doUnblock = async (ip) => {
+      try {
+        await telReq(saved.url, '/api/unblock', saved.key, { method: 'POST', body: JSON.stringify({ ip }) });
+        toast(`UNBLOCKED ${ip}`);
+        renderAnalytics(panel);
+      } catch (err) { toast(err.message, true); }
+    };
+
+    panel.innerHTML = `
+      <div class="panel-head">
+        <div>
+          <h1>${ghostSVG('#3dff7a', 24)} ANALYTICS &amp; SECURITY</h1>
+          <p>Connected to <code>${esc(saved.url)}</code> · Flood limit: 25 req/min per IP.</p>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="btn btn-cyan btn-sm" id="tel-refresh"><i class="fa-solid fa-rotate"></i> REFRESH</button>
+          <button type="button" class="btn btn-pink btn-sm" id="tel-key"><i class="fa-solid fa-key"></i> CHANGE KEY</button>
+          <button type="button" class="btn btn-red btn-sm" id="tel-clear30"><i class="fa-solid fa-broom"></i> CLEAR &gt;30D</button>
+        </div>
+      </div>
+
+      <div class="stat-cards">
+        <div class="maze-box stat-card" style="--stat-c:${COLORS.pac}"><i class="fa-solid fa-eye"></i><b>${t.totalVisits || 0}</b><span>TOTAL VISITS</span></div>
+        <div class="maze-box stat-card" style="--stat-c:${COLORS.inky}"><i class="fa-solid fa-clock"></i><b>${t.visits24h || 0}</b><span>LAST 24 HOURS</span></div>
+        <div class="maze-box stat-card" style="--stat-c:#3dff7a"><i class="fa-solid fa-users"></i><b>${t.uniqueIps24h || 0} / ${t.uniqueIpsTotal || 0}</b><span>UNIQUE IPS (24H / ALL)</span></div>
+        <div class="maze-box stat-card" style="--stat-c:${COLORS.blinky}"><i class="fa-solid fa-triangle-exclamation"></i><b>${t.suspicious24h || 0}</b><span>FLOOD ALERTS (24H)</span></div>
+      </div>
+
+      ${(stats.alerts || []).length ? `
+      <div class="maze-box panel-card alert-banner">
+        <h2><i class="fa-solid fa-skull-crossbones"></i> ACTIVE FLOOD / SUSPICIOUS ALERTS (24H)</h2>
+        <div class="adm-table-wrap"><table class="adm-table">
+          <thead><tr><th>IP</th><th>GEO / ISP</th><th>HITS</th><th>BLOCKED HITS</th><th>LAST SEEN</th><th>ACTION</th></tr></thead>
+          <tbody>
+            ${stats.alerts.map((a) => `<tr>
+              <td><code>${esc(a.ip)}</code></td>
+              <td>${esc([a.country, a.city].filter(Boolean).join(', '))}${a.org ? `<br><small style="color:var(--dim)">${esc(a.org)}</small>` : ''}</td>
+              <td><b>${a.hits}</b></td>
+              <td>${a.blocked_hits || 0}</td>
+              <td>${fmtTs(a.last_ts)}</td>
+              <td>${blockedSet.has(a.ip)
+                ? `<button type="button" class="btn btn-sm btn-cyan" data-unblock="${esc(a.ip)}">UNBLOCK</button>`
+                : `<button type="button" class="btn btn-sm btn-red" data-block="${esc(a.ip)}">BLOCK IP</button>`}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table></div>
+      </div>` : ''}
+
+      <div class="two-col">
+        <div class="maze-box panel-card">
+          <h2><i class="fa-solid fa-file-lines"></i> TOP PAGES (7D)</h2>
+          ${(stats.topPages || []).length
+            ? stats.topPages.map((p) => `<div class="bar-row"><span title="${esc(p.path)}"><code>${esc(p.path)}</code></span><b>${p.hits}</b></div>`).join('')
+            : '<p style="color:var(--dim)">No data yet.</p>'}
+        </div>
+        <div class="maze-box panel-card">
+          <h2><i class="fa-solid fa-earth-africa"></i> TOP COUNTRIES (7D)</h2>
+          ${(stats.topCountries || []).length
+            ? stats.topCountries.map((c) => `<div class="bar-row"><span>${esc(c.country || 'XX')}</span><b>${c.hits}</b></div>`).join('')
+            : '<p style="color:var(--dim)">No data yet.</p>'}
+        </div>
+      </div>
+
+      <div class="maze-box panel-card">
+        <h2><i class="fa-solid fa-network-wired"></i> TOP VISITOR IPS (24H)</h2>
+        <div class="adm-table-wrap"><table class="adm-table">
+          <thead><tr><th>REAL IP</th><th>LOCATION</th><th>ASN / ISP</th><th>HITS</th><th>FLOOD</th><th>LAST SEEN</th><th>ACTION</th></tr></thead>
+          <tbody>
+            ${(stats.topIps || []).length ? stats.topIps.map((x) => `<tr>
+              <td><code>${esc(x.ip)}</code></td>
+              <td>${esc([x.country, x.city].filter(Boolean).join(', ') || '—')}</td>
+              <td class="ua-cell" title="${esc(x.org || '')}">${x.asn ? `AS${esc(x.asn)} ` : ''}${esc(x.org || '—')}</td>
+              <td><b>${x.hits}</b></td>
+              <td>${x.suspicious ? `<span class="pill status-flood">${x.suspicious}</span>` : '0'}</td>
+              <td>${fmtTs(x.last_ts)}</td>
+              <td>${blockedSet.has(x.ip)
+                ? `<button type="button" class="btn btn-sm btn-cyan" data-unblock="${esc(x.ip)}">UNBLOCK</button>`
+                : `<button type="button" class="btn btn-sm btn-red" data-block="${esc(x.ip)}">BLOCK</button>`}</td>
+            </tr>`).join('') : '<tr><td colspan="7" style="color:var(--dim)">No visits recorded yet.</td></tr>'}
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="maze-box panel-card">
+        <h2><i class="fa-solid fa-ban"></i> BLOCKED IPS (${(stats.blocked || []).length})</h2>
+        <form id="manual-block-form" class="block-form">
+          <input type="text" name="ip" placeholder="IP address (e.g. 1.2.3.4)" required>
+          <input type="text" name="reason" placeholder="Reason (e.g. DDoS / Scraper)">
+          <button type="submit" class="btn btn-red btn-sm"><i class="fa-solid fa-ban"></i> BLOCK IP</button>
+        </form>
+        <div class="adm-table-wrap"><table class="adm-table">
+          <thead><tr><th>IP</th><th>REASON</th><th>DATE</th><th>ACTION</th></tr></thead>
+          <tbody>
+            ${(stats.blocked || []).length ? stats.blocked.map((b) => `<tr>
+              <td><code>${esc(b.ip)}</code></td>
+              <td>${esc(b.reason || '—')}</td>
+              <td>${fmtTs(b.created_at)}</td>
+              <td><button type="button" class="btn btn-sm btn-cyan" data-unblock="${esc(b.ip)}">UNBLOCK</button></td>
+            </tr>`).join('') : '<tr><td colspan="4" style="color:var(--dim)">No blocked IPs.</td></tr>'}
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="maze-box panel-card">
+        <h2><i class="fa-solid fa-list"></i> RECENT VISITOR LOG (LAST 50)</h2>
+        <div class="adm-table-wrap"><table class="adm-table">
+          <thead><tr><th>TIME</th><th>REAL IP</th><th>GEO</th><th>PATH</th><th>REFERRER</th><th>USER-AGENT</th><th>STATUS</th><th></th></tr></thead>
+          <tbody>
+            ${(stats.recent || []).length ? stats.recent.map((r) => {
+              const stCls = r.blocked ? 'status-blocked' : r.suspicious ? 'status-flood' : 'status-ok';
+              const stTxt = r.blocked ? 'BLOCKED' : r.suspicious ? 'FLOOD' : 'OK';
+              return `<tr>
+                <td style="white-space:nowrap">${fmtTs(r.ts)}</td>
+                <td><code>${esc(r.ip)}</code></td>
+                <td style="white-space:nowrap">${esc([r.country, r.city].filter(Boolean).join(', ') || '—')}</td>
+                <td><code>${esc(r.path)}</code></td>
+                <td class="ua-cell" title="${esc(r.referrer || '')}">${esc(r.referrer || '—')}</td>
+                <td class="ua-cell" title="${esc(r.ua || '')}">${esc(r.ua || '—')}</td>
+                <td><span class="pill ${stCls}">${stTxt}</span></td>
+                <td>${blockedSet.has(r.ip)
+                  ? `<button type="button" class="icon-btn" data-unblock="${esc(r.ip)}" title="Unblock"><i class="fa-solid fa-unlock"></i></button>`
+                  : `<button type="button" class="icon-btn danger" data-block="${esc(r.ip)}" title="Block IP"><i class="fa-solid fa-ban"></i></button>`}</td>
+              </tr>`;
+            }).join('') : '<tr><td colspan="8" style="color:var(--dim)">No logs yet.</td></tr>'}
+          </tbody>
+        </table></div>
+      </div>`;
+
+    $('#tel-refresh').addEventListener('click', () => renderAnalytics(panel));
+    $('#tel-key').addEventListener('click', () => { clearTelAuth(); showConnect(); });
+    $('#tel-clear30').addEventListener('click', async () => {
+      if (!confirm('Delete visit logs older than 30 days?')) return;
+      try {
+        await telReq(saved.url, '/api/clear', saved.key, { method: 'POST', body: JSON.stringify({ olderThanDays: 30 }) });
+        toast('OLD LOGS CLEARED');
+        renderAnalytics(panel);
+      } catch (err) { toast(err.message, true); }
+    });
+    $('#manual-block-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      doBlock(String(fd.get('ip') || '').trim(), String(fd.get('reason') || '').trim() || 'Manual block');
+    });
+    $$('[data-block]', panel).forEach((b) => b.addEventListener('click', () => {
+      if (confirm(`Block IP ${b.dataset.block}?`)) doBlock(b.dataset.block);
+    }));
+    $$('[data-unblock]', panel).forEach((b) => b.addEventListener('click', () => doUnblock(b.dataset.unblock)));
   }
 
   // ------------------------------------------------------------ UPLOADS

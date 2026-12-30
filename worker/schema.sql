@@ -1,0 +1,22 @@
+CREATE TABLE IF NOT EXISTS visits (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts INTEGER NOT NULL,
+  ip TEXT NOT NULL,
+  country TEXT,
+  city TEXT,
+  asn TEXT,
+  org TEXT,
+  path TEXT NOT NULL,
+  referrer TEXT,
+  ua TEXT,
+  suspicious INTEGER NOT NULL DEFAULT 0,
+  blocked INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_visits_ts ON visits(ts);
+CREATE INDEX IF NOT EXISTS idx_visits_ip_ts ON visits(ip, ts);
+
+CREATE TABLE IF NOT EXISTS blocked_ips (
+  ip TEXT PRIMARY KEY,
+  reason TEXT,
+  created_at INTEGER NOT NULL
+);

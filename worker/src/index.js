@@ -1,0 +1,218 @@
+// yutaev-telemetry Cloudflare Worker (Free Tier + D1)
+// Records Real IP (CF-Connecting-IP), Geo/ASN, Path, Referrer, User-Agent,
+// detects flood/DDoS bursts, and exposes authenticated stats & IP blocklist APIs for /admin.
+
+const FLOOD_THRESHOLD = 25; // hits per minute from one IP
+const MAX_BLOCKED_LOGS_PER_MIN = 5;
+const MAX_FLOOD_LOGS_PER_MIN = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function corsHeaders(request, env) {
+  const origin = request.headers.get('Origin') || '';
+  const allowed = String(env.ALLOWED_ORIGINS || 'https://yut3ev.github.io,http://localhost:3000,http://127.0.0.1:3000')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const allowOrigin = allowed.includes(origin) ? origin : allowed[0] || '*';
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Max-Age': '86400',
+    'Vary': 'Origin',
+  };
+}
+
+function json(data, status, request, env) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      ...corsHeaders(request, env),
+    },
+  });
+}
+
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(str)));
+  return new Uint8Array(buf);
+}
+
+async function isAuthorized(request, env) {
+  const expected = env.ADMIN_KEY;
+  if (!expected) return false;
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) return false;
+  const provided = auth.slice(7).trim();
+  if (!provided) return false;
+  const a = await sha256(provided);
+  const b = await sha256(expected);
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+function sanitizeStr(v, max) {
+  return String(v ?? '').trim().slice(0, max);
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const { pathname } = url;
+
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: corsHeaders(request, env) });
+    }
+
+    if (pathname === '/health' && request.method === 'GET') {
+      return json({ ok: true, service: 'yutaev-telemetry' }, 200, request, env);
+    }
+
+    // ---- Public visit logger
+    if (pathname === '/api/hit' && request.method === 'POST') {
+      const now = Date.now();
+      const ip = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() || 'unknown';
+      const cf = request.cf || {};
+      const country = sanitizeStr(cf.country || 'XX', 8);
+      const city = sanitizeStr(cf.city || '', 80);
+      const asn = sanitizeStr(cf.asn || '', 24);
+      const org = sanitizeStr(cf.asOrganization || '', 120);
+      const ua = sanitizeStr(request.headers.get('User-Agent') || '', 300);
+
+      let body = {};
+      try { body = await request.json(); } catch { body = {}; }
+      const path = sanitizeStr(body.path || '/', 200) || '/';
+      const referrer = sanitizeStr(body.referrer || '', 300);
+
+      const blockedRow = await env.DB.prepare('SELECT ip FROM blocked_ips WHERE ip = ?').bind(ip).first();
+      if (blockedRow) {
+        const bCount = await env.DB.prepare(
+          'SELECT COUNT(*) AS n FROM visits WHERE ip = ? AND blocked = 1 AND ts > ?'
+        ).bind(ip, now - 60000).first();
+        if ((bCount?.n || 0) < MAX_BLOCKED_LOGS_PER_MIN) {
+          await env.DB.prepare(
+            'INSERT INTO visits (ts, ip, country, city, asn, org, path, referrer, ua, suspicious, blocked) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)'
+          ).bind(now, ip, country, city, asn, org, path, referrer, ua).run();
+        }
+        return json({ ok: false, blocked: true }, 403, request, env);
+      }
+
+      const rateRow = await env.DB.prepare(
+        'SELECT COUNT(*) AS n FROM visits WHERE ip = ? AND ts > ?'
+      ).bind(ip, now - 60000).first();
+      const hitsLastMin = rateRow?.n || 0;
+      const suspicious = hitsLastMin >= FLOOD_THRESHOLD ? 1 : 0;
+
+      if (hitsLastMin < MAX_FLOOD_LOGS_PER_MIN) {
+        await env.DB.prepare(
+          'INSERT INTO visits (ts, ip, country, city, asn, org, path, referrer, ua, suspicious, blocked) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)'
+        ).bind(now, ip, country, city, asn, org, path, referrer, ua, suspicious).run();
+      }
+
+      if (suspicious) {
+        return json({ ok: false, rateLimited: true }, 429, request, env);
+      }
+      return json({ ok: true }, 200, request, env);
+    }
+
+    // ---- Admin endpoints
+    if (pathname.startsWith('/api/')) {
+      if (!(await isAuthorized(request, env))) {
+        return json({ ok: false, error: 'Unauthorized' }, 401, request, env);
+      }
+
+      if (pathname === '/api/stats' && request.method === 'GET') {
+        const now = Date.now();
+        const t24 = now - DAY_MS;
+        const t7 = now - 7 * DAY_MS;
+
+        const [
+          totalVisits, visits24h, visits7d, uniqueIps24h, uniqueIpsTotal, suspicious24h, blockedCount,
+          topPages, topCountries, topIps, alerts, recent, blocked,
+        ] = await Promise.all([
+          env.DB.prepare('SELECT COUNT(*) AS n FROM visits').first(),
+          env.DB.prepare('SELECT COUNT(*) AS n FROM visits WHERE ts > ?').bind(t24).first(),
+          env.DB.prepare('SELECT COUNT(*) AS n FROM visits WHERE ts > ?').bind(t7).first(),
+          env.DB.prepare('SELECT COUNT(DISTINCT ip) AS n FROM visits WHERE ts > ?').bind(t24).first(),
+          env.DB.prepare('SELECT COUNT(DISTINCT ip) AS n FROM visits').first(),
+          env.DB.prepare('SELECT COUNT(*) AS n FROM visits WHERE suspicious = 1 AND ts > ?').bind(t24).first(),
+          env.DB.prepare('SELECT COUNT(*) AS n FROM blocked_ips').first(),
+          env.DB.prepare('SELECT path, COUNT(*) AS hits FROM visits WHERE ts > ? GROUP BY path ORDER BY hits DESC LIMIT 12').bind(t7).all(),
+          env.DB.prepare('SELECT country, COUNT(*) AS hits FROM visits WHERE ts > ? GROUP BY country ORDER BY hits DESC LIMIT 12').bind(t7).all(),
+          env.DB.prepare(`
+            SELECT ip, MAX(country) AS country, MAX(city) AS city, MAX(asn) AS asn, MAX(org) AS org,
+                   COUNT(*) AS hits, SUM(suspicious) AS suspicious, MAX(ts) AS last_ts
+            FROM visits WHERE ts > ?
+            GROUP BY ip ORDER BY hits DESC LIMIT 20
+          `).bind(t24).all(),
+          env.DB.prepare(`
+            SELECT ip, MAX(country) AS country, MAX(city) AS city, MAX(org) AS org,
+                   COUNT(*) AS hits, SUM(blocked) AS blocked_hits, MAX(ts) AS last_ts
+            FROM visits WHERE suspicious = 1 AND ts > ?
+            GROUP BY ip ORDER BY last_ts DESC LIMIT 20
+          `).bind(t24).all(),
+          env.DB.prepare('SELECT id, ts, ip, country, city, asn, org, path, referrer, ua, suspicious, blocked FROM visits ORDER BY ts DESC LIMIT 50').all(),
+          env.DB.prepare('SELECT ip, reason, created_at FROM blocked_ips ORDER BY created_at DESC').all(),
+        ]);
+
+        return json({
+          ok: true,
+          totals: {
+            totalVisits: totalVisits?.n || 0,
+            visits24h: visits24h?.n || 0,
+            visits7d: visits7d?.n || 0,
+            uniqueIps24h: uniqueIps24h?.n || 0,
+            uniqueIpsTotal: uniqueIpsTotal?.n || 0,
+            suspicious24h: suspicious24h?.n || 0,
+            blockedCount: blockedCount?.n || 0,
+          },
+          topPages: topPages.results || [],
+          topCountries: topCountries.results || [],
+          topIps: topIps.results || [],
+          alerts: alerts.results || [],
+          recent: recent.results || [],
+          blocked: blocked.results || [],
+        }, 200, request, env);
+      }
+
+      if (pathname === '/api/block' && request.method === 'POST') {
+        let body = {};
+        try { body = await request.json(); } catch { body = {}; }
+        const ip = sanitizeStr(body.ip, 64);
+        const reason = sanitizeStr(body.reason || 'Blocked by admin', 200);
+        if (!ip) return json({ ok: false, error: 'IP is required' }, 400, request, env);
+        await env.DB.prepare(
+          'INSERT OR REPLACE INTO blocked_ips (ip, reason, created_at) VALUES (?, ?, ?)'
+        ).bind(ip, reason, Date.now()).run();
+        return json({ ok: true, ip }, 200, request, env);
+      }
+
+      if (pathname === '/api/unblock' && request.method === 'POST') {
+        let body = {};
+        try { body = await request.json(); } catch { body = {}; }
+        const ip = sanitizeStr(body.ip, 64);
+        if (!ip) return json({ ok: false, error: 'IP is required' }, 400, request, env);
+        await env.DB.prepare('DELETE FROM blocked_ips WHERE ip = ?').bind(ip).run();
+        return json({ ok: true, ip }, 200, request, env);
+      }
+
+      if (pathname === '/api/clear' && request.method === 'POST') {
+        let body = {};
+        try { body = await request.json(); } catch { body = {}; }
+        const days = Number(body.olderThanDays);
+        if (Number.isFinite(days) && days > 0) {
+          await env.DB.prepare('DELETE FROM visits WHERE ts < ?').bind(Date.now() - days * DAY_MS).run();
+        } else {
+          await env.DB.prepare('DELETE FROM visits').run();
+        }
+        return json({ ok: true }, 200, request, env);
+      }
+    }
+
+    return json({ ok: false, error: 'Not found' }, 404, request, env);
+  },
+};

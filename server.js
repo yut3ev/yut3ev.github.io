@@ -38,7 +38,7 @@ const FIELDS = {
 const SLUGGED = new Set(['projects', 'writeups']);
 const SETTINGS_FIELDS = ['siteName', 'name', 'title', 'roles', 'tagline', 'about', 'avatar', 'location', 'email', 'resume',
   'available', 'availableText', 'seoDescription', 'footerText',
-  'siteUrl', 'giscusEnabled', 'giscusRepo', 'giscusRepoId', 'giscusCategory', 'giscusCategoryId'];
+  'siteUrl', 'telemetryUrl', 'giscusEnabled', 'giscusRepo', 'giscusRepoId', 'giscusCategory', 'giscusCategoryId'];
 
 // ---------------------------------------------------------------- helpers
 const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

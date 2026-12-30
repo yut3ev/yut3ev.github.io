@@ -705,6 +705,34 @@
       </div>`;
   }
 
+  // ------------------------------------------------------------ telemetry
+  let lastHitPath = '';
+  let lastHitAt = 0;
+  function sendTelemetry(pathname) {
+    const base = String(SITE?.settings?.telemetryUrl || '').trim().replace(/\/+$/, '');
+    if (!base) return;
+    const now = Date.now();
+    if (pathname === lastHitPath && now - lastHitAt < 2500) return;
+    lastHitPath = pathname;
+    lastHitAt = now;
+    fetch(`${base}/api/hit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: pathname, referrer: document.referrer || '' }),
+      keepalive: true,
+    }).then(async (r) => {
+      if (r.status === 403) {
+        const j = await r.json().catch(() => ({}));
+        if (j.blocked) {
+          app.innerHTML = `<section class="container gameover">
+            <div class="ghost-row">${ghostRow(44)}</div>
+            <h1>ACCESS DENIED</h1><p>YOUR IP HAS BEEN BLOCKED BY THE ADMIN</p>
+          </section>`;
+        }
+      }
+    }).catch(() => { /* silent */ });
+  }
+
   // ------------------------------------------------------------ router
   const routes = [
     [/^\/$/, viewHome],
@@ -733,7 +761,10 @@
       const href = a.getAttribute('href');
       a.classList.toggle('active', href === '/' ? p === '/' : p.startsWith(href));
     });
-    if (matched) window.PacAch?.trackPage(p);
+    if (matched) {
+      window.PacAch?.trackPage(p);
+      sendTelemetry(p);
+    }
     if (location.hash) setTimeout(() => document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }), 50);
     else window.scrollTo(0, 0);
     reveal();
