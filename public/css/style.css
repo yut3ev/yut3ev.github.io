@@ -105,6 +105,68 @@ body.frightened .ghost path { fill: var(--fright) !important; animation: frightf
 .nav { display: flex; align-items: center; justify-content: space-between; padding: 6px 0 10px; gap: 16px; }
 .brand { display: flex; align-items: center; gap: 12px; font-family: var(--pixel); font-size: 12px; color: var(--pac); white-space: nowrap; }
 .brand em { color: var(--blinky); font-style: normal; }
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 13px 4px 5px;
+  border: 2px solid rgba(33, 33, 222, .72);
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(6, 9, 34, .92), rgba(14, 18, 66, .84));
+  box-shadow: 0 0 16px rgba(33, 33, 222, .32), inset 0 0 12px rgba(0, 255, 255, .07);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.brand-lockup:hover {
+  transform: translateY(-1px);
+  border-color: var(--pac);
+  box-shadow: 0 0 22px rgba(255, 230, 0, .28), 0 0 12px rgba(33, 33, 222, .42), inset 0 0 14px rgba(0, 255, 255, .12);
+}
+.brand-emblem {
+  display: grid;
+  place-items: center;
+  flex: none;
+  filter: drop-shadow(0 0 6px rgba(255, 230, 0, .28));
+}
+.brand-emblem svg { display: block; }
+.brand-pellet { transform-origin: 35.5px 22px; }
+.brand-lockup:hover .brand-pellet { animation: brand-pellet-pulse .55s ease-in-out infinite alternate; }
+@keyframes brand-pellet-pulse {
+  from { transform: scale(1); opacity: .9; }
+  to { transform: scale(1.22); opacity: 1; }
+}
+.brand-wordwrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1;
+  direction: ltr;
+}
+.brand-word {
+  font-family: var(--pixel);
+  font-size: 13px;
+  letter-spacing: 1.4px;
+  color: var(--pac);
+  text-shadow: 2px 2px 0 #2121de;
+}
+.brand-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  color: var(--inky);
+  opacity: .92;
+}
+.brand-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #3dff7a;
+  box-shadow: 0 0 6px #3dff7a;
+  display: inline-block;
+}
 .nav-links { display: flex; gap: 2px; list-style: none; margin: 0; padding: 0; }
 .nav-links a { position: relative; display: block; font-family: var(--pixel); font-size: 9.5px; color: #fff; padding: 12px 12px 12px 28px; border-radius: 8px; transition: color .2s, background .2s; }
 .nav-links a::before { content: ""; position: absolute; left: 11px; top: 50%; width: 6px; height: 6px; margin-top: -3px; background: var(--dot); transition: all .2s; }
@@ -1073,6 +1135,22 @@ html[data-theme="light"] .hud-btn:hover {
 }
 html[data-theme="light"] .hud-ach em { color: #0f1b5c; }
 html[data-theme="light"] .brand { color: #0f1b5c; }
+html[data-theme="light"] .brand-lockup {
+  background: linear-gradient(135deg, #ffffff 0%, #eef3ff 100%);
+  border: 2px solid #2b44d8;
+  box-shadow: 3px 3px 0 rgba(43, 68, 216, .22);
+}
+html[data-theme="light"] .brand-lockup:hover {
+  border-color: #0f1b5c;
+  box-shadow: 3px 3px 0 #0f1b5c;
+}
+html[data-theme="light"] .brand-emblem { filter: none; }
+html[data-theme="light"] .brand-word {
+  color: #0f1b5c;
+  text-shadow: 2px 2px 0 #ffe600;
+}
+html[data-theme="light"] .brand-sub { color: #006da8; }
+html[data-theme="light"] .brand-dot { background: #0f6b32; box-shadow: none; }
 html[data-theme="light"] .nav-links a { color: #1e293b; }
 html[data-theme="light"] .nav-links a::before { background: #c85a00; }
 html[data-theme="light"] .nav-links a:hover,
@@ -1391,6 +1469,10 @@ body {
 /* MacBook 13" / iPad Landscape (961px – 1200px) */
 @media (min-width: 961px) and (max-width: 1200px) {
   .brand { font-size: 10.5px; gap: 9px; }
+  .brand-lockup { padding: 3px 10px 3px 4px; gap: 8px; }
+  .brand-emblem svg { width: 32px; height: 32px; }
+  .brand-word { font-size: 11px; letter-spacing: 1.1px; }
+  .brand-sub { font-size: 7.5px; letter-spacing: 1.3px; }
   .nav-links { gap: 1px; }
   .nav-links a {
     font-size: 8.5px;
@@ -1457,6 +1539,10 @@ body {
   }
   .hud-ach em { display: none; }
   .brand { font-size: 10px; gap: 8px; }
+  .brand-lockup { padding: 3px 10px 3px 4px; gap: 8px; }
+  .brand-emblem svg { width: 32px; height: 32px; }
+  .brand-word { font-size: 11px; letter-spacing: 1px; }
+  .brand-sub { font-size: 7.5px; letter-spacing: 1.2px; }
 
   .hero { padding: 28px 0 0; }
   .hero-name {
@@ -1527,6 +1613,10 @@ body {
 
 @media (max-width: 390px) {
   .brand { font-size: 9px; }
+  .brand-sub { display: none; }
+  .brand-lockup { padding: 3px 9px 3px 4px; gap: 7px; }
+  .brand-emblem svg { width: 28px; height: 28px; }
+  .brand-word { font-size: 10px; }
   .hud-btn { min-width: 28px; height: 26px; padding: 0 5px; }
   .cc-metrics { gap: 6px; }
   .cc-tile b { font-size: 13px; }
