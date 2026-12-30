@@ -248,11 +248,11 @@
     return `<a class="card reveal ${rtl ? 'rtl' : ''}" ${rtl ? 'dir="rtl"' : ''} href="/projects/${encodeURIComponent(p.slug)}" style="--accent:${c}">
       ${p.image ? `<div class="card-img"><img src="${esc(p.image)}" alt="" loading="lazy" decoding="async"></div>` : ''}
       <div class="card-body">
-        <div class="card-level"><span>${lvl(i)}</span>${p.featured ? '<span>★ FEATURED</span>' : ''}</div>
+        <div class="card-level"><span class="proj-lvl">${lvl(i)}</span>${p.featured ? '<span class="proj-feat">★ FEATURED</span>' : ''}</div>
         <h3>${esc(p.title)}</h3>
         <p>${esc(p.summary)}</p>
         ${(p.tags || []).length ? `<div class="tags">${p.tags.slice(0, 6).map((tg) => `<span class="tag">${esc(tg)}</span>`).join('')}</div>` : ''}
-        <div class="card-foot"><span>${fmtDate(p.date)}</span><span class="views-pill" data-views-path="/projects/${esc(p.slug)}"><i class="fa-regular fa-eye"></i> ${POST_VIEWS[`/projects/${p.slug}`] ?? 0}</span><span>${p.github ? '<i class="fa-brands fa-github"></i> ' : ''}${p.demo ? '<i class="fa-solid fa-arrow-up-right-from-square"></i>' : ''}</span></div>
+        <div class="card-foot"><span>${fmtDate(p.date)}</span><span class="views-pill" data-views-path="/projects/${esc(p.slug)}"><i class="fa-regular fa-eye"></i> ${POST_VIEWS[`/projects/${p.slug}`] ?? 0}</span><span class="proj-links">${p.github ? '<span class="proj-src"><i class="fa-brands fa-github"></i> CODE</span>' : ''}${p.demo ? '<span class="proj-src"><i class="fa-solid fa-arrow-up-right-from-square"></i> LIVE</span>' : ''}</span></div>
       </div>
       <div class="eat-track"><span class="eat-pac pac" style="--s:16px"></span></div>
     </a>`;
