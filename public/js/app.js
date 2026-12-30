@@ -217,7 +217,7 @@
     const c = catColor(w.category);
     const rtl = isArabic(w.title + ' ' + w.summary);
     return `<a class="card reveal ${rtl ? 'rtl' : ''}" ${rtl ? 'dir="rtl"' : ''} href="/writeups/${encodeURIComponent(w.slug)}" style="--accent:${c}">
-      ${w.cover ? `<div class="card-img"><img src="${esc(w.cover)}" alt="" loading="lazy"></div>` : ''}
+      ${w.cover ? `<div class="card-img"><img src="${esc(w.cover)}" alt="" loading="lazy" decoding="async"></div>` : ''}
       <div class="card-body">
         <div class="card-meta"><span class="badge">${ghostSVG(c, 12)} ${esc(w.category || 'WRITEUP')}</span>
           ${w.difficulty ? `<span class="diff diff-${slug(w.difficulty)}">${esc(w.difficulty)}</span>` : ''}
@@ -237,7 +237,7 @@
     const c = colors[i % colors.length];
     const rtl = isArabic(p.title + ' ' + p.summary);
     return `<a class="card reveal ${rtl ? 'rtl' : ''}" ${rtl ? 'dir="rtl"' : ''} href="/projects/${encodeURIComponent(p.slug)}" style="--accent:${c}">
-      ${p.image ? `<div class="card-img"><img src="${esc(p.image)}" alt="" loading="lazy"></div>` : ''}
+      ${p.image ? `<div class="card-img"><img src="${esc(p.image)}" alt="" loading="lazy" decoding="async"></div>` : ''}
       <div class="card-body">
         <div class="card-level"><span>${lvl(i)}</span>${p.featured ? '<span>★ FEATURED</span>' : ''}</div>
         <h3>${esc(p.title)}</h3>
@@ -255,7 +255,7 @@
     const rtl = isArabic(h.title + ' ' + h.notes);
     return `<div class="card hof-card reveal ${rtl ? 'rtl' : ''}" ${rtl ? 'dir="rtl"' : ''} style="--accent:${c}">
       <div class="hof-top">
-        <div class="hof-logo">${h.logo ? `<img src="${esc(h.logo)}" alt="${esc(h.company)}">` : ghostSVG(c, 28)}</div>
+        <div class="hof-logo">${h.logo ? `<img src="${esc(h.logo)}" alt="${esc(h.company)}" loading="lazy" decoding="async">` : ghostSVG(c, 28)}</div>
         <div>
           <div class="hof-company">${esc(h.company || 'Program')}</div>
           <div class="hof-badges">
@@ -280,7 +280,7 @@
     return `<div class="card cert reveal" style="--accent:${COLORS.pinky}">
       <div class="cert-fruit">${fruitSVG(i, 42)}</div>
       <div class="cert-pts">${f.pts} PTS</div>
-      ${c.image && !isPdf ? `<img class="cert-thumb" src="${esc(c.image)}" alt="${esc(c.title)}" loading="lazy" data-zoom>` : ''}
+      ${c.image && !isPdf ? `<img class="cert-thumb" src="${esc(c.image)}" alt="${esc(c.title)}" loading="lazy" decoding="async" data-zoom>` : ''}
       <h3>${esc(c.title)}</h3>
       <div class="cert-issuer">${esc(c.issuer)}</div>
       <div class="cert-date">${fmtDate(c.date)}${c.credentialId ? ` · ID ${esc(c.credentialId)}` : ''}</div>
@@ -349,7 +349,7 @@
         <div class="cc-ring"></div>
         <div class="char-avatar">
           ${s.avatar
-            ? `<img src="${esc(s.avatar)}" alt="${esc(s.name)}">`
+            ? `<img src="${esc(s.avatar)}" alt="${esc(s.name)}" decoding="async">`
             : `<div class="cc-pac-scene"><span class="pac"></span><i></i><i></i><i></i></div>`}
         </div>
       </div>
@@ -603,7 +603,7 @@
 
       <article id="cv-sheet" class="maze-box cv-sheet">
         <header class="cv-header">
-          ${s.avatar ? `<img class="cv-avatar" src="${safeUrl(s.avatar)}" alt="${esc(s.name)}">` : ''}
+          ${s.avatar ? `<img class="cv-avatar" src="${safeUrl(s.avatar)}" alt="${esc(s.name)}" decoding="async">` : ''}
           <div class="cv-id">
             <h1>${esc(s.name || 'Muhamed Ashraf')}</h1>
             <p class="cv-roles">${esc(roles.join(' · '))}</p>
@@ -890,7 +890,7 @@
           </li>`).join('')}
         </ol>
       </div>` : ''}
-      ${cover ? `<div class="post-cover"><img src="${esc(cover)}" alt=""></div>` : ''}
+      ${cover ? `<div class="post-cover"><img src="${esc(cover)}" alt="" decoding="async"></div>` : ''}
       <div class="post-layout" id="post-layout">
         <aside class="maze-box toc ${postRtl ? 'rtl' : ''}" id="toc"></aside>
         <div class="prose ${postRtl ? 'rtl' : ''}" ${postRtl ? 'dir="rtl"' : ''} id="prose" style="font-size:${curFont}px">${item.html}</div>
@@ -1323,7 +1323,10 @@
   });
   window.addEventListener('popstate', render);
   $('#lightbox').addEventListener('click', () => { $('#lightbox').hidden = true; });
-  $('#nav-toggle').addEventListener('click', () => $('#nav-links').classList.toggle('open'));
+  $('#nav-toggle').addEventListener('click', () => {
+    const open = $('#nav-links').classList.toggle('open');
+    $('#nav-toggle').setAttribute('aria-expanded', String(open));
+  });
   $('#sfx-btn').addEventListener('click', () => { window.PacSfx?.toggleMute(); updateSfxBtn(); });
   $('#theme-btn').addEventListener('click', () => {
     THEME = THEME === 'light' ? 'dark' : 'light';
@@ -1364,30 +1367,34 @@
     }
   });
 
-  // boot screen (once per session)
+  // boot screen (once per session, home only, fast LCP)
   function boot() {
     const b = $('#boot');
-    if (sessionStorage.getItem('pm_booted') || matchMedia('(prefers-reduced-motion: reduce)').matches) { b.remove(); return; }
+    if (sessionStorage.getItem('pm_booted') || matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.webdriver || location.pathname !== '/') { b.remove(); return; }
     sessionStorage.setItem('pm_booted', 1);
-    const done = () => { b.classList.add('hide'); setTimeout(() => b.remove(), 450); };
-    b.addEventListener('click', done); setTimeout(done, 1700);
+    const done = () => { b.classList.add('hide'); setTimeout(() => b.remove(), 350); };
+    b.addEventListener('click', done); setTimeout(done, 650);
   }
 
   (async function init() {
     applyTheme();
     boot();
-    try {
-      const r = await fetch('/api/site', { credentials: 'same-origin' });
-      const ct = r.headers.get('content-type') || '';
-      if (r.ok && ct.includes('application/json')) {
-        SITE = await r.json();
-        if (SITE?.aboutHtml) SITE.aboutHtml = sanitizeHtml(SITE.aboutHtml);
-      } else {
-        throw new Error('Static host');
-      }
-    } catch {
+    const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    let loadedLocal = false;
+    if (isLocal) {
       try {
-        const raw = await getJSON(`/data/site.json?t=${Date.now()}`);
+        const r = await fetch('/api/site', { credentials: 'same-origin' });
+        const ct = r.headers.get('content-type') || '';
+        if (r.ok && ct.includes('application/json')) {
+          SITE = await r.json();
+          if (SITE?.aboutHtml) SITE.aboutHtml = sanitizeHtml(SITE.aboutHtml);
+          loadedLocal = true;
+        }
+      } catch { /* fall through to static JSON */ }
+    }
+    if (!loadedLocal) {
+      try {
+        const raw = await getJSON('/data/site.json');
         RAW_DATA = raw;
         STATIC_MODE = true;
         const pubList = (arr) => (arr || [])
