@@ -295,12 +295,33 @@
     const groups = {};
     for (const s of SITE.skills) (groups[s.category || 'Skills'] ||= []).push(s);
     const colors = [COLORS.pac, COLORS.inky, COLORS.pinky, COLORS.clyde];
-    return `<div class="skills-grid">${Object.entries(groups).map(([g, list], i) => `
-      <div class="maze-box skill-group reveal" style="--accent:${colors[i % 4]}">
-        <h3>${ghostSVG(colors[i % 4], 18)} ${esc(g).toUpperCase()}</h3>
-        ${list.map((s) => `<div class="skill"><div class="skill-top"><span>${esc(s.name)}</span><span>${Number(s.level) || 0}%</span></div>
-          <div class="skill-bar"><div class="skill-fill" data-w="${Math.max(0, Math.min(100, Number(s.level) || 0))}"><span class="pac"></span></div></div></div>`).join('')}
-      </div>`).join('')}</div>`;
+    return `<div class="skills-grid">${Object.entries(groups).map(([g, list], i) => {
+      const c = colors[i % 4];
+      const avg = list.length ? Math.round(list.reduce((sum, x) => sum + (Number(x.level) || 0), 0) / list.length) : 0;
+      const tier = avg >= 85 ? 'S-RANK' : avg >= 75 ? 'A-RANK' : 'B-RANK';
+      return `<div class="maze-box skill-group reveal" style="--accent:${c}">
+        <div class="sg-head">
+          <div class="sg-title">
+            <span class="sg-ico">${ghostSVG(c, 20)}</span>
+            <h3>${esc(g).toUpperCase()}</h3>
+          </div>
+          <span class="sg-avg">AVG ${avg}%</span>
+        </div>
+        <div class="sg-list">
+          ${list.map((s) => {
+            const lvl = Math.max(0, Math.min(100, Number(s.level) || 0));
+            return `<div class="skill">
+              <div class="skill-top"><span class="skill-name">${esc(s.name)}</span><span class="skill-pct">${lvl}%</span></div>
+              <div class="skill-bar"><div class="skill-fill" data-w="${lvl}"></div></div>
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="sg-foot">
+          <span>${list.length} ${list.length === 1 ? 'SKILL' : 'SKILLS'}</span>
+          <span class="sg-tier">${tier}</span>
+        </div>
+      </div>`;
+    }).join('')}</div>`;
   }
 
   function experienceBlock() {
