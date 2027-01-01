@@ -28,7 +28,7 @@ marked.setOptions({ gfm: true });
 
 const FIELDS = {
   projects: ['title', 'slug', 'summary', 'content', 'tags', 'image', 'github', 'demo', 'date', 'featured', 'published'],
-  writeups: ['title', 'slug', 'summary', 'content', 'category', 'platform', 'difficulty', 'tags', 'cover', 'date', 'series', 'seriesOrder', 'featured', 'published'],
+  writeups: ['title', 'slug', 'summary', 'content', 'title_ar', 'summary_ar', 'content_ar', 'category', 'platform', 'difficulty', 'tags', 'cover', 'date', 'series', 'seriesOrder', 'featured', 'published'],
   certificates: ['title', 'issuer', 'date', 'credentialId', 'url', 'image'],
   hof: ['company', 'title', 'cve', 'severity', 'bounty', 'date', 'url', 'logo', 'notes'],
   platforms: ['name', 'handle', 'rank', 'stats', 'url', 'color', 'icon'],
@@ -79,7 +79,7 @@ function clean(col, body = {}, existing = {}) {
 }
 const publicList = (items) => items
   .filter((i) => i.published !== false)
-  .map(({ content, ...rest }) => ({ ...rest, readTime: readTime(content) }));
+  .map(({ content, content_ar, ...rest }) => ({ ...rest, readTime: readTime(content) }));
 
 // ---------------------------------------------------------------- auth
 function getCookie(req, name) {
@@ -155,10 +155,11 @@ app.get('/api/:col(writeups|projects)/:slug', (req, res) => {
   const idx = list.findIndex((x) => x.slug === slug);
   if (idx < 0) return res.status(404).json({ error: 'Not found' });
   const item = list[idx];
-  const brief = (x) => (x ? { title: x.title, slug: x.slug } : null);
+  const brief = (x) => (x ? { title: x.title, title_ar: x.title_ar || '', slug: x.slug } : null);
   res.json({
     ...item,
     html: marked.parse(item.content || ''),
+    html_ar: item.content_ar ? marked.parse(item.content_ar) : '',
     readTime: readTime(item.content),
     newer: brief(list[idx - 1]),
     older: brief(list[idx + 1]),

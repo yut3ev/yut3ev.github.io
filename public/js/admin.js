@@ -34,7 +34,7 @@
 
   const FIELDS = {
     projects: ['title', 'slug', 'summary', 'content', 'tags', 'image', 'github', 'demo', 'date', 'featured', 'published'],
-    writeups: ['title', 'slug', 'summary', 'content', 'category', 'platform', 'difficulty', 'tags', 'cover', 'date', 'series', 'seriesOrder', 'featured', 'published'],
+    writeups: ['title', 'slug', 'summary', 'content', 'title_ar', 'summary_ar', 'content_ar', 'category', 'platform', 'difficulty', 'tags', 'cover', 'date', 'series', 'seriesOrder', 'featured', 'published'],
     certificates: ['title', 'issuer', 'date', 'credentialId', 'url', 'image'],
     hof: ['company', 'title', 'cve', 'severity', 'bounty', 'date', 'url', 'logo', 'notes'],
     platforms: ['name', 'handle', 'rank', 'stats', 'url', 'color', 'icon'],
@@ -1090,6 +1090,14 @@
           <label class="check"><input type="checkbox" name="featured" ${item.featured ? 'checked' : ''}> FEATURED</label>
         </div></div>
         ${mdEditor({ name: 'content', label: 'CONTENT (MARKDOWN)', value: item.content || '' })}
+        <details class="field span-2" style="margin-top:8px;padding:12px;border:1px solid rgba(33,33,222,.45);border-radius:10px;background:rgba(4,6,26,.45)">
+          <summary style="cursor:pointer;font-family:var(--pixel);font-size:8px;color:var(--pac)">ARABIC TRANSLATION (EGYPTIAN AR — OPTIONAL)</summary>
+          <div class="form-grid" style="margin-top:12px">
+            <div class="field span-2"><label>TITLE (AR)</label><input type="text" name="title_ar" dir="rtl" value="${esc(item.title_ar || '')}"></div>
+            <div class="field span-2"><label>SUMMARY (AR)</label><textarea name="summary_ar" rows="2" dir="rtl">${esc(item.summary_ar || '')}</textarea></div>
+            <div class="field span-2"><label>CONTENT (MARKDOWN AR)</label><textarea name="content_ar" rows="10" dir="rtl" style="font-family:var(--mono);font-size:13px">${esc(item.content_ar || '')}</textarea></div>
+          </div>
+        </details>
       </div>`;
     }
     if (col === 'projects') {

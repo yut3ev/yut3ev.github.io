@@ -126,8 +126,9 @@
     if (isNaN(x)) return esc(d);
     return x.toLocaleDateString(LANG === 'ar' ? 'ar-EG' : 'en-US', { year: 'numeric', month: 'short', day: '2-digit' }).toUpperCase();
   };
-  const CATS = { 'Bug Bounty': COLORS.blinky, CTF: COLORS.inky, DFIR: COLORS.clyde, Research: COLORS.pinky };
+  const CATS = { 'Bug Bounty': COLORS.blinky, CTF: COLORS.inky, OSINT: COLORS.inky, DFIR: COLORS.clyde, Research: COLORS.pinky };
   const catColor = (c) => CATS[c] || COLORS.pac;
+  const pickLang = (o, k) => (LANG === 'ar' && o && o[k + '_ar']) ? o[k + '_ar'] : (o?.[k] || '');
   const SEV_COLORS = { Critical: '#ff2b2b', High: '#ff7a33', Medium: COLORS.pac, Low: '#3dff7a', Info: COLORS.inky };
   const sevColor = (s) => SEV_COLORS[s] || COLORS.pac;
   const slug = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
@@ -224,7 +225,9 @@
 
   function writeupCard(w) {
     const c = catColor(w.category);
-    const rtl = isArabic(w.title + ' ' + w.summary);
+    const title = pickLang(w, 'title');
+    const summary = pickLang(w, 'summary');
+    const rtl = (LANG === 'ar' && !!(w.title_ar || w.summary_ar)) || isArabic(title + ' ' + summary);
     return `<a class="card reveal ${rtl ? 'rtl' : ''}" ${rtl ? 'dir="rtl"' : ''} href="/writeups/${encodeURIComponent(w.slug)}" style="--accent:${c}">
       ${w.cover ? `<div class="card-img"><img src="${esc(w.cover)}" alt="" loading="lazy" decoding="async"></div>` : ''}
       <div class="card-body">
@@ -232,8 +235,8 @@
           ${w.difficulty ? `<span class="diff diff-${slug(w.difficulty)}">${esc(w.difficulty)}</span>` : ''}
           ${w.series ? `<span class="series-tag"><i class="fa-solid fa-layer-group"></i> ${esc(w.series)}</span>` : ''}
           ${w.platform ? `<span class="meta-dim">${esc(w.platform)}</span>` : ''}</div>
-        <h3>${esc(w.title)}</h3>
-        <p>${esc(w.summary)}</p>
+        <h3>${esc(title)}</h3>
+        <p>${esc(summary)}</p>
         ${(w.tags || []).length ? `<div class="tags">${w.tags.slice(0, 5).map((tg) => `<span class="tag">#${esc(tg)}</span>`).join('')}</div>` : ''}
         <div class="card-foot"><span>${fmtDate(w.date)}</span><span class="views-pill" data-views-path="/writeups/${esc(w.slug)}"><i class="fa-regular fa-eye"></i> ${POST_VIEWS[`/writeups/${w.slug}`] ?? 0}</span><span>${w.readTime || 1} ${t('min_read')}</span></div>
       </div>
@@ -556,7 +559,7 @@
       const bm = cat === '__SAVED__' ? new Set(getBookmarks()) : null;
       const list = all.filter((w) => (cat === 'ALL' || (cat === '__SAVED__' ? bm.has(w.slug) : w.category === cat))
         && (!tag || (w.tags || []).includes(tag))
-        && (!ql || [w.title, w.summary, w.platform, w.series, ...(w.tags || [])].join(' ').toLowerCase().includes(ql)));
+        && (!ql || [w.title, w.title_ar, w.summary, w.summary_ar, w.platform, w.series, ...(w.tags || [])].join(' ').toLowerCase().includes(ql)));
       $('#tag-info').innerHTML = tag ? `<p style="margin:-10px 0 20px"><span class="tag">#${esc(tag)}</span> <a href="#" id="clear-tag" style="font-family:var(--pixel);font-size:8px;margin-inline-start:8px">${t('clear')}</a></p>` : '';
       $('#list').innerHTML = list.length ? `<div class="grid">${list.map(writeupCard).join('')}</div>` : emptyMsg(t('no_results'));
       const ct = $('#clear-tag'); if (ct) ct.onclick = (e) => { e.preventDefault(); tag = ''; history.replaceState(null, '', '/writeups'); draw(); };
@@ -736,7 +739,7 @@
           <h2 class="cv-sec-head">${t('cv_writeups')}</h2>
           ${writeups.map((w) => `<div class="cv-item">
             <div class="cv-item-top">
-              <b><a href="${safeUrl(`${siteUrl}/writeups/${encodeURIComponent(w.slug)}`)}" target="_blank" rel="noopener">${esc(w.title)}</a></b>
+              <b><a href="${safeUrl(`${siteUrl}/writeups/${encodeURIComponent(w.slug)}`)}" target="_blank" rel="noopener">${esc(pickLang(w, 'title'))}</a></b>
               <em class="cv-date">${[w.category, w.platform, fmtDate(w.date)].filter(Boolean).map(esc).join(' · ')}</em>
             </div>
           </div>`).join('')}
@@ -878,21 +881,28 @@
       const idx = list.findIndex((x) => x.slug === slugParam);
       if (idx < 0) return view404();
       const it = list[idx];
-      const brief = (x) => (x ? { title: x.title, slug: x.slug } : null);
-      item = { ...it, html: parseMd(it.content), readTime: calcReadTime(it.content), newer: brief(list[idx - 1]), older: brief(list[idx + 1]) };
+      const brief = (x) => (x ? { title: x.title, title_ar: x.title_ar || '', slug: x.slug } : null);
+      item = { ...it, html: parseMd(it.content), html_ar: it.content_ar ? parseMd(it.content_ar) : '', readTime: calcReadTime(it.content), newer: brief(list[idx - 1]), older: brief(list[idx + 1]) };
     } else {
       try {
         item = await getJSON(`/api/${kind}/${encodeURIComponent(slugParam)}`);
         if (item?.html) item.html = sanitizeHtml(item.html);
+        if (item?.html_ar) item.html_ar = sanitizeHtml(item.html_ar);
       } catch (e) { return view404(); }
     }
     const isW = kind === 'writeups';
     if (isW) window.PacAch?.unlock('first_blood');
     const c = isW ? catColor(item.category) : COLORS.pac;
     const cover = isW ? item.cover : item.image;
-    const postRtl = isArabic((item.title || '') + ' ' + (item.summary || '') + ' ' + String(item.content || '').slice(0, 200));
+    const hasAr = isW && !!item.content_ar;
+    const displayTitle = pickLang(item, 'title');
+    const displaySummary = pickLang(item, 'summary');
+    const displayMd = (LANG === 'ar' && hasAr) ? item.content_ar : (item.content || '');
+    const displayHtml = (LANG === 'ar' && item.html_ar) ? item.html_ar : item.html;
+    const showCover = cover && !String(displayMd || '').includes(cover);
+    const postRtl = (LANG === 'ar' && hasAr) || isArabic((displayTitle || '') + ' ' + (displaySummary || '') + ' ' + String(displayMd || '').slice(0, 200));
     const shareUrl = encodeURIComponent(location.href);
-    const shareTitle = encodeURIComponent(`${item.title} — ${SITE.settings.siteName || 'yutaev'}`);
+    const shareTitle = encodeURIComponent(`${displayTitle} — ${SITE.settings.siteName || 'yutaev'}`);
     const related = isW ? getRelatedWriteups(item) : [];
     const showGiscus = isW && SITE.settings.giscusEnabled && SITE.settings.giscusRepo && SITE.settings.giscusRepoId && SITE.settings.giscusCategoryId;
     const seriesList = isW && item.series
@@ -904,7 +914,7 @@
     const telBase = String(SITE?.settings?.telemetryUrl || '').trim().replace(/\/+$/, '');
     const postPath = `/${kind}/${item.slug}`;
 
-    document.title = `${item.title} — ${SITE.settings.siteName || SITE.settings.name}`;
+    document.title = `${displayTitle} — ${SITE.settings.siteName || SITE.settings.name}`;
     app.innerHTML = `
     <article class="container">
       <a class="back no-focus" href="/${kind}">${t('back_to')} ${isW ? t('nav_writeups') : t('nav_projects')}</a>
@@ -915,8 +925,8 @@
           ${item.platform ? `<span class="meta-dim">${esc(item.platform)}</span>` : ''}
           ${item.published === false ? '<span class="diff diff-hard">DRAFT</span>' : ''}
         </div>
-        <h1>${esc(item.title)}</h1>
-        ${item.summary ? `<p class="summary">${esc(item.summary)}</p>` : ''}
+        <h1>${esc(displayTitle)}</h1>
+        ${displaySummary ? `<p class="summary">${esc(displaySummary)}</p>` : ''}
         <div class="post-meta">
           ${item.date ? `<span><i class="fa-regular fa-calendar"></i>${fmtDate(item.date)}</span>` : ''}
           <span><i class="fa-regular fa-clock"></i>${item.readTime} ${t('min_read')}</span>
@@ -929,6 +939,7 @@
           ${item.demo ? `<a class="btn btn-cyan btn-sm" href="${safeUrl(item.demo)}" target="_blank" rel="noopener"><i class="fa-solid fa-play"></i> ${t('live_demo')}</a>` : ''}</div>` : ''}
       </header>
       <div class="read-tools">
+        ${hasAr ? `<button type="button" class="btn btn-sm btn-pac" id="post-lang-btn"><i class="fa-solid fa-language"></i> ${LANG === 'ar' ? 'Read in English' : 'اقرأ بالمصري'}</button>` : ''}
         <button type="button" class="btn btn-sm btn-cyan" id="focus-btn"><i class="fa-solid fa-expand"></i> ${t('focus_on')}</button>
         <div class="font-btns">
           <button type="button" class="btn btn-sm btn-pink" id="font-dec" aria-label="Decrease font">A-</button>
@@ -941,14 +952,14 @@
         <div class="series-head"><i class="fa-solid fa-layer-group"></i> <b>${t('series_lbl')}: ${esc(item.series)}</b> <span>${t('part_of')} ${seriesIdx + 1} ${t('of_lbl')} ${seriesList.length}</span></div>
         <ol class="series-list">
           ${seriesList.map((sw, i) => `<li class="${sw.slug === item.slug ? 'cur' : ''}">
-            ${sw.slug === item.slug ? `<span>${i + 1}. ${esc(sw.title)}</span>` : `<a href="/writeups/${encodeURIComponent(sw.slug)}">${i + 1}. ${esc(sw.title)}</a>`}
+            ${sw.slug === item.slug ? `<span>${i + 1}. ${esc(pickLang(sw, 'title'))}</span>` : `<a href="/writeups/${encodeURIComponent(sw.slug)}">${i + 1}. ${esc(pickLang(sw, 'title'))}</a>`}
           </li>`).join('')}
         </ol>
       </div>` : ''}
-      ${cover ? `<div class="post-cover"><img src="${esc(cover)}" alt="" decoding="async"></div>` : ''}
+      ${showCover ? `<div class="post-cover"><img src="${esc(cover)}" alt="" decoding="async"></div>` : ''}
       <div class="post-layout" id="post-layout">
         <aside class="maze-box toc ${postRtl ? 'rtl' : ''}" id="toc"></aside>
-        <div class="prose ${postRtl ? 'rtl' : ''}" ${postRtl ? 'dir="rtl"' : ''} id="prose" style="font-size:${curFont}px">${item.html}</div>
+        <div class="prose ${postRtl ? 'rtl' : ''}" ${postRtl ? 'dir="rtl"' : ''} id="prose" style="font-size:${curFont}px">${displayHtml}</div>
       </div>
 
       ${isW && telBase ? `<div class="maze-box react-bar">
@@ -971,8 +982,8 @@
       </div>
 
       <nav class="post-nav">
-        ${item.older ? `<a class="maze-box prev" href="/${kind}/${encodeURIComponent(item.older.slug)}"><span>${t('prev')}</span>${esc(item.older.title)}</a>` : '<span></span>'}
-        ${item.newer ? `<a class="maze-box next" href="/${kind}/${encodeURIComponent(item.newer.slug)}"><span>${t('next')}</span>${esc(item.newer.title)}</a>` : ''}
+        ${item.older ? `<a class="maze-box prev" href="/${kind}/${encodeURIComponent(item.older.slug)}"><span>${t('prev')}</span>${esc(pickLang(item.older, 'title'))}</a>` : '<span></span>'}
+        ${item.newer ? `<a class="maze-box next" href="/${kind}/${encodeURIComponent(item.newer.slug)}"><span>${t('next')}</span>${esc(pickLang(item.newer, 'title'))}</a>` : ''}
       </nav>
 
       ${related.length ? `<section class="related-sec">
@@ -985,6 +996,16 @@
         <div id="giscus-wrap"></div>
       </section>` : ''}
     </article>`;
+
+    // Per-post language toggle (EN / Egyptian AR)
+    $('#post-lang-btn')?.addEventListener('click', () => {
+      LANG = LANG === 'ar' ? 'en' : 'ar';
+      localStorage.setItem('pm_lang', LANG);
+      window.PacSfx?.click();
+      renderChrome();
+      loadPostViews();
+      render();
+    });
 
     // Focus mode toggle
     const focusBtn = $('#focus-btn');
@@ -1454,7 +1475,7 @@
         STATIC_MODE = true;
         const pubList = (arr) => (arr || [])
           .filter((x) => x.published !== false)
-          .map(({ content, ...rest }) => ({ ...rest, readTime: calcReadTime(content) }));
+          .map(({ content, content_ar, ...rest }) => ({ ...rest, readTime: calcReadTime(content) }));
         SITE = {
           settings: raw.settings || {},
           aboutHtml: parseMd(raw.settings?.about || ''),
