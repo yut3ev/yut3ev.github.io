@@ -47,7 +47,7 @@
       continue_q: 'CONTINUE?', continue_btn: '▶ CONTINUE', map: '— MAP —',
       cv_title: 'INTERACTIVE CV', cv_sub: 'Auto-synced with /admin — ready to print or save as an ATS-friendly A4 PDF.',
       print_pdf: 'DOWNLOAD / PRINT PDF', ats_mode: 'ATS WHITE', arcade_mode: 'ARCADE DARK',
-      static_pdf: 'UPLOADED PDF', cv_summary: 'SUMMARY', cv_exp: 'EXPERIENCE',
+      static_pdf: 'UPLOADED PDF', cv_summary: 'SUMMARY', cv_exp: 'EXPERIENCE', cv_edu: 'EDUCATION',
       cv_skills: 'SKILLS & TOOLS', cv_hof: 'HALL OF FAME & CVES', cv_projects: 'PROJECTS',
       cv_certs: 'CERTIFICATES', cv_writeups: 'SELECTED WRITEUPS', cv_sections: 'SECTIONS',
       pgp_title: 'PGP & SECURITY.TXT', pgp_sub: 'Encrypted communication key & RFC 9116 vulnerability disclosure policy.',
@@ -89,7 +89,7 @@
       continue_q: 'العودة للرئيسية؟', continue_btn: '▶ الرئيسية', map: '— الفهرس —',
       cv_title: 'السيرة الذاتية', cv_sub: 'تتحدث تلقائياً من لوحة الأدمن وجاهزة للطباعة أو الحفظ كـ PDF بمقاس A4.',
       print_pdf: 'تحميل / طباعة PDF', ats_mode: 'نسخة بيضاء ATS', arcade_mode: 'ثيم الأركيد',
-      static_pdf: 'نسخة PDF مرفوعة', cv_summary: 'نبذة', cv_exp: 'الخبرات',
+      static_pdf: 'نسخة PDF مرفوعة', cv_summary: 'نبذة', cv_exp: 'الخبرات', cv_edu: 'التعليم',
       cv_skills: 'المهارات والأدوات', cv_hof: 'لوحة الشرف والثغرات', cv_projects: 'المشاريع',
       cv_certs: 'الشهادات', cv_writeups: 'أبرز المقالات والرايتبس', cv_sections: 'الأقسام',
       pgp_title: 'مفتاح PGP و SECURITY.TXT', pgp_sub: 'مفتاح التواصل المشفّر وملف الإفصاح الأمني القياسي RFC 9116.',
@@ -664,7 +664,8 @@
     const hof = [...(SITE.hof || [])].sort(byDate);
     const projects = [...(SITE.projects || [])].sort(byDate).slice(0, 6);
     const certs = [...(SITE.certificates || [])].sort(byDate);
-    const writeups = [...(SITE.writeups || [])].sort(byDate).slice(0, 4);
+    const writeups = [...(SITE.writeups || [])].sort(byDate).slice(0, 6);
+    const hasRealEmail = s.email && !/^you@example\.com$/i.test(String(s.email).trim());
     const summaryHtml = String(SITE.aboutHtml || '').replace(/<p>\s*<em>Edit this text[^<]*<\/em>\s*<\/p>/gi, '');
     const summaryRtl = isArabic(s.about || '');
 
@@ -672,6 +673,7 @@
     const secs = [
       ['summary', t('cv_summary'), Boolean(summaryHtml)],
       ['exp', t('cv_exp'), exp.length > 0],
+      ['edu', t('cv_edu'), Boolean(s.education)],
       ['skills', t('cv_skills'), Object.keys(skillGroups).length > 0],
       ['hof', t('cv_hof'), hof.length > 0],
       ['projects', t('cv_projects'), projects.length > 0],
@@ -706,7 +708,7 @@
             <p class="cv-roles">${esc(roles.join(' · '))}</p>
             <div class="cv-contact">
               ${s.location ? `<span><i class="fa-solid fa-location-dot"></i> ${esc(s.location)}</span>` : ''}
-              ${s.email ? `<a href="mailto:${esc(s.email)}"><i class="fa-solid fa-envelope"></i> ${esc(s.email)}</a>` : ''}
+              ${hasRealEmail ? `<a href="mailto:${esc(s.email)}"><i class="fa-solid fa-envelope"></i> ${esc(s.email)}</a>` : ''}
               <a href="${safeUrl(siteUrl)}" target="_blank" rel="noopener"><i class="fa-solid fa-globe"></i> ${esc(siteUrl.replace(/^https?:\/\//, ''))}</a>
               ${(SITE.socials || []).slice(0, 5).map((so) => `<a href="${safeUrl(so.url)}" target="_blank" rel="noopener"><i class="${iconCls(so.icon)}"></i> ${esc(so.platform)}</a>`).join('')}
             </div>
@@ -727,6 +729,15 @@
             </div>
             ${e.description ? `<p>${esc(e.description)}</p>` : ''}
           </div>`).join('')}
+        </section>` : ''}
+
+        ${s.education ? `<section class="cv-sec" data-sec="edu">
+          <h2 class="cv-sec-head">${t('cv_edu')}</h2>
+          <div class="cv-item">
+            <div class="cv-item-top">
+              <b>${esc(s.education)}</b>
+            </div>
+          </div>
         </section>` : ''}
 
         ${Object.keys(skillGroups).length ? `<section class="cv-sec" data-sec="skills">

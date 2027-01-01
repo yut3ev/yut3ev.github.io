@@ -37,7 +37,7 @@ const FIELDS = {
   experience: ['role', 'company', 'period', 'description', 'url'],
 };
 const SLUGGED = new Set(['projects', 'writeups']);
-const SETTINGS_FIELDS = ['siteName', 'name', 'title', 'roles', 'tagline', 'about', 'avatar', 'location', 'email', 'resume',
+const SETTINGS_FIELDS = ['siteName', 'name', 'title', 'roles', 'tagline', 'about', 'avatar', 'location', 'education', 'email', 'resume',
   'available', 'availableText', 'seoDescription', 'footerText',
   'siteUrl', 'telemetryUrl', 'pgpFingerprint', 'pgpPublicKey', 'securityExpires',
   'giscusEnabled', 'giscusRepo', 'giscusRepoId', 'giscusCategory', 'giscusCategoryId'];

@@ -256,7 +256,7 @@
       return { html: sanitizeHtml(raw) };
     }
     if (url === '/api/admin/settings' && method === 'PUT') {
-      const allowed = ['siteName', 'name', 'title', 'roles', 'tagline', 'about', 'avatar', 'location', 'email', 'resume', 'available', 'availableText', 'seoDescription', 'footerText', 'siteUrl', 'telemetryUrl', 'pgpFingerprint', 'pgpPublicKey', 'securityExpires', 'giscusEnabled', 'giscusRepo', 'giscusRepoId', 'giscusCategory', 'giscusCategoryId'];
+      const allowed = ['siteName', 'name', 'title', 'roles', 'tagline', 'about', 'avatar', 'location', 'education', 'email', 'resume', 'available', 'availableText', 'seoDescription', 'footerText', 'siteUrl', 'telemetryUrl', 'pgpFingerprint', 'pgpPublicKey', 'securityExpires', 'giscusEnabled', 'giscusRepo', 'giscusRepoId', 'giscusCategory', 'giscusCategoryId'];
       for (const k of allowed) {
         if (!(k in body)) continue;
         let v = body[k];
@@ -815,6 +815,10 @@
             <input type="text" name="location" value="${esc(s.location)}">
           </div>
           <div class="field span-2">
+            <label>EDUCATION / UNIVERSITY</label>
+            <input type="text" name="education" value="${esc(s.education)}" placeholder="Beni-Suef University">
+          </div>
+          <div class="field span-2">
             <label>TYPED ROLES (ONE PER LINE)</label>
             <textarea name="roles" rows="3">${esc((s.roles || []).join('\n'))}</textarea>
           </div>
@@ -904,6 +908,7 @@
         roles: fd.get('roles'),
         tagline: fd.get('tagline'),
         location: fd.get('location'),
+        education: fd.get('education'),
         email: fd.get('email'),
         avatar: fd.get('avatar'),
         resume: fd.get('resume'),

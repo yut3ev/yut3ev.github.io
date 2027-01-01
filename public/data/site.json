@@ -5,10 +5,11 @@
     "roles": [
       "Cyber Security Engineer",
       "Bug Hunter",
-      "Digital Forensics Investigator"
+      "Digital Forensics Investigator",
+      "Threat Intelligence Analyst"
     ],
     "tagline": "I hunt bugs, chase threats and investigate digital crime scenes — one dot at a time.",
-    "about": "Hey, I'm **Muhamed Ashraf** — a Cyber Security Engineer, Bug Hunter and Digital Forensics Investigator.\n\nI spend my days breaking web applications before the bad guys do, reporting vulnerabilities through bug bounty programs, and digging through disk images, memory dumps and logs to reconstruct what really happened during an incident.\n\n> Every system is a maze. My job is to find every path the ghosts could take.\n\nOn this site you'll find my **writeups** (bug bounty, CTF and DFIR), **projects** and **certificates**.\n\n*Edit this text from the admin panel → Profile.*",
+    "about": "Hey, I'm **Muhamed Ashraf** (**yutaev** / **yut3ev**) — a Cyber Security Engineer, Bug Hunter on HackerOne, Digital Forensics Investigator, and Foundation Level Threat Intelligence Analyst, studying at **Beni-Suef University**.\n\nMy focus spans **Web Application Pentesting**, **Network Security**, **Red Teaming**, **OSINT**, **Digital Forensics (DFIR)**, and **Cyber Threat Intelligence** — combining offensive methodology (CompTIA PenTest+) with hands-on investigation, CTFs, and responsible bug bounty hunting.\n\n> Every system is a maze. My job is to find every path the ghosts could take.\n\nOn this site you'll find my **TryHackMe & security writeups** (EN & AR), **certifications**, and **research**.",
     "avatar": "/uploads/avatar.jpg",
     "location": "Egypt",
     "email": "you@example.com",
@@ -27,7 +28,8 @@
     "telemetryUrl": "https://yutaev-telemetry.yutaev.workers.dev",
     "pgpFingerprint": "",
     "pgpPublicKey": "",
-    "securityExpires": "2027-12-30T23:59:59.000Z"
+    "securityExpires": "2027-12-30T23:59:59.000Z",
+    "education": "Beni-Suef University"
   },
   "socials": [
     {
@@ -69,82 +71,110 @@
   ],
   "skills": [
     {
-      "id": "5ab335e9-bb96-4eb7-93d1-7358bdb0b306",
+      "id": "e6941830-ae3e-49e5-acfa-bbc434324cb2",
       "name": "Web Application Pentesting",
-      "category": "Offensive",
-      "level": 90
+      "category": "Offensive & Red Team",
+      "level": 0
     },
     {
-      "id": "f4998203-37b5-42a6-be0e-af78433b894c",
+      "id": "1e3106a8-b96d-4784-a6ee-338fd04b8a5c",
+      "name": "Penetration Testing (CompTIA PenTest+)",
+      "category": "Offensive & Red Team",
+      "level": 0
+    },
+    {
+      "id": "fa8cacb0-348d-4b5d-b24e-8b37ae63de85",
       "name": "Bug Bounty Hunting",
-      "category": "Offensive",
-      "level": 88
+      "category": "Offensive & Red Team",
+      "level": 0
     },
     {
-      "id": "0803ab7a-41b5-4da0-b9c6-7822a1afc564",
-      "name": "API Security",
-      "category": "Offensive",
-      "level": 80
+      "id": "b8a7caf4-3899-41e1-9769-a5a7c6606e96",
+      "name": "Red Teaming",
+      "category": "Offensive & Red Team",
+      "level": 0
     },
     {
-      "id": "8e0e5bff-1258-4beb-af1d-0931e87b27c7",
-      "name": "Digital Forensics (Disk / Memory)",
-      "category": "Forensics",
-      "level": 85
+      "id": "8e156b19-81ed-4821-a99f-e0220e2fcd40",
+      "name": "Network Security",
+      "category": "Offensive & Red Team",
+      "level": 0
     },
     {
-      "id": "c05efde6-79e2-4695-8482-e1db96108e88",
-      "name": "Incident Response",
-      "category": "Forensics",
-      "level": 78
+      "id": "e7c906b4-bcff-4f93-b508-1d38ef622c93",
+      "name": "CTF Challenges",
+      "category": "Offensive & Red Team",
+      "level": 0
     },
     {
-      "id": "a3d81b95-dac9-484d-9d22-921a64692580",
-      "name": "Malware Analysis",
-      "category": "Forensics",
-      "level": 65
+      "id": "6e57747c-6a66-4a9c-9a8c-bb379889488b",
+      "name": "Digital Forensics (DFIR)",
+      "category": "Forensics & Intelligence",
+      "level": 0
     },
     {
-      "id": "dc6657b8-274b-40f8-acd2-bfcf5ba8de65",
-      "name": "OSINT",
-      "category": "Forensics",
-      "level": 80
+      "id": "ab164946-a59a-4de7-a73b-d26d41326a29",
+      "name": "Digital Forensics Investigation",
+      "category": "Forensics & Intelligence",
+      "level": 0
     },
     {
-      "id": "f60bb68e-83a1-4a2d-a986-f89085c5f989",
-      "name": "Python & Bash",
-      "category": "Tools",
-      "level": 82
+      "id": "512503c7-f1f4-40be-ba38-e1a5ccb110ad",
+      "name": "OSINT (Open Source Intelligence)",
+      "category": "Forensics & Intelligence",
+      "level": 0
     },
     {
-      "id": "d888a622-5787-4c9a-9ad0-76c19b99d0c9",
+      "id": "cc38b9de-91cb-4fe1-b261-55f0a1268068",
+      "name": "Threat Intelligence Analysis (CTI)",
+      "category": "Forensics & Intelligence",
+      "level": 0
+    },
+    {
+      "id": "0f49a0db-8092-4770-b0a9-1977dfe0d239",
+      "name": "Intelligence Analysis",
+      "category": "Forensics & Intelligence",
+      "level": 0
+    },
+    {
+      "id": "2b5d78fa-e323-4527-b761-f1c3a591dfa1",
+      "name": "Digital Security",
+      "category": "Forensics & Intelligence",
+      "level": 0
+    },
+    {
+      "id": "558602a9-cb2d-41e2-ac41-b2fc7bbdb2b1",
       "name": "Burp Suite",
-      "category": "Tools",
-      "level": 92
+      "category": "Tools & Platforms",
+      "level": 0
     },
     {
-      "id": "99ec5299-e75f-4e39-92a0-eb4e20ef3453",
-      "name": "Linux",
-      "category": "Tools",
-      "level": 85
+      "id": "5457915b-8df3-49f9-87fd-5255c2b4fa35",
+      "name": "Linux & Bash",
+      "category": "Tools & Platforms",
+      "level": 0
+    },
+    {
+      "id": "7fdfbabf-7b47-4011-91be-921d17d317ff",
+      "name": "Python",
+      "category": "Tools & Platforms",
+      "level": 0
+    },
+    {
+      "id": "176d8e0d-bf6f-4623-8b93-f51f6236c2e3",
+      "name": "TryHackMe (Top 1% · [0xE] Guardian)",
+      "category": "Tools & Platforms",
+      "level": 0
     }
   ],
   "experience": [
     {
-      "id": "7a8bea06-1b5f-4efb-a818-5ec51cb9885a",
-      "role": "Cyber Security Engineer",
-      "company": "Your Company",
-      "period": "2024 — Present",
-      "url": "",
-      "description": "Edit this entry from the admin panel → Experience."
-    },
-    {
-      "id": "1c0cb4d4-1d7c-4c50-9998-b7056f8ef58d",
-      "role": "Bug Bounty Hunter",
-      "company": "HackerOne / Bugcrowd",
-      "period": "2022 — Present",
-      "url": "",
-      "description": "Hunting vulnerabilities in public and private programs."
+      "id": "824af7f3-25e9-44e0-988b-39ded43f748a",
+      "role": "Bug Hunter",
+      "company": "HackerOne",
+      "period": "Sep 2025 — Present",
+      "url": "https://hackerone.com/",
+      "description": "Hunting and responsibly disclosing web application and network security vulnerabilities across public and private bug bounty programs (Penetration Testing, Red Teaming & Digital Security)."
     }
   ],
   "projects": [
