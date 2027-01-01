@@ -185,7 +185,7 @@
       "title": "Chasing a Cybercriminal Across GitHub, Crypto Wallets & Flight Paths — TryHackMe: Sakura Room",
       "slug": "thm-sakura-room",
       "summary": "If OhSINT is the classic warm-up for Open Source Intelligence on TryHackMe, Sakura Room (built by the OSINT Dojo) is where the whole investigation starts feeling like a real-life…",
-      "category": "THM",
+      "category": "OSINT",
       "platform": "TryHackMe",
       "difficulty": "Medium",
       "tags": [
@@ -212,7 +212,7 @@
       "title": "From One Innocent Wallpaper to Someone’s Home Wi-Fi & Password — TryHackMe: OhSINT",
       "slug": "thm-ohsint",
       "summary": "If you ask anyone in cybersecurity which OSINT room hooked them first on TryHackMe, almost everyone gives the exact same answer: OhSINT.",
-      "category": "THM",
+      "category": "OSINT",
       "platform": "TryHackMe",
       "difficulty": "Easy",
       "tags": [
@@ -239,7 +239,7 @@
       "title": "Geolocating Streets, Airports & Hotels From Raw Photos — TryHackMe: Searchlight — IMINT",
       "slug": "thm-searchlight-imint",
       "summary": "Have you ever watched an OSINT analyst stare at a random street photo for ten seconds and somehow drop a pin on the exact intersection on the other side of the planet?",
-      "category": "THM",
+      "category": "OSINT",
       "platform": "TryHackMe",
       "difficulty": "Easy",
       "tags": [
@@ -265,7 +265,7 @@
       "title": "Why Blocking Malware Hashes Barely Slows Attackers Down — TryHackMe: Pyramid Of Pain",
       "slug": "thm-pyramid-of-pain",
       "summary": "Have you ever wondered why security teams don't just \"block a bad file hash and call it a day?\"",
-      "category": "THM",
+      "category": "Research",
       "platform": "TryHackMe",
       "difficulty": "Easy",
       "tags": [
@@ -292,7 +292,7 @@
       "title": "How a Cat Kidnapper Leaked Their Own Name & Location — TryHackMe: Intro to Digital Forensics",
       "slug": "thm-intro-to-digital-forensics",
       "summary": "Have you ever sent someone a PDF or a photo and assumed they can only see what's visible on screen?",
-      "category": "THM",
+      "category": "DFIR",
       "platform": "TryHackMe",
       "difficulty": "Easy",
       "tags": [
@@ -319,7 +319,7 @@
       "title": "Why \"No CVEs Found\" Doesn't Mean You're Safe — TryHackMe: Host-Server Configuration Reviews",
       "slug": "thm-host-server-configuration-reviews",
       "summary": "Here's a trap almost every beginner (me included) falls into early on.",
-      "category": "THM",
+      "category": "Research",
       "platform": "TryHackMe",
       "difficulty": "Medium",
       "tags": [
@@ -346,7 +346,7 @@
       "title": "Thinking Like a Real Adversary — TryHackMe: Red Team Threat Intel",
       "slug": "thm-red-team-threat-intel",
       "summary": "For a long time, I honestly thought Cyber Threat Intelligence (CTI) was strictly a Blue Team job.",
-      "category": "THM",
+      "category": "Research",
       "platform": "TryHackMe",
       "difficulty": "Easy",
       "tags": [
@@ -372,7 +372,7 @@
       "title": "How Malware Abuses Official Windows Functions — TryHackMe: Introduction to Windows API",
       "slug": "thm-intro-to-windows-api",
       "summary": "When I first started the Red Teaming path on TryHackMe, I kept seeing people talk about \"abusing the Windows API\" like it was some crazy dark art.",
-      "category": "THM",
+      "category": "Research",
       "platform": "TryHackMe",
       "difficulty": "Easy",
       "tags": [
