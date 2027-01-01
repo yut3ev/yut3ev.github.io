@@ -201,6 +201,10 @@
   function safeBadgeEmbed(v) {
     const raw = String(v || '').trim();
     if (!raw) return '';
+    const tokMatch = raw.match(/https:\/\/tryhackme\.com\/badge\/t\/([0-9a-f]{32,128})(?:\/embed)?/i);
+    if (tokMatch) {
+      return `https://tryhackme.com/badge/t/${tokMatch[1]}/embed`;
+    }
     if (/^\d{3,12}$/.test(raw)) {
       return `https://tryhackme.com/api/v2/badges/public-profile?userPublicId=${raw}`;
     }

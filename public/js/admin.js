@@ -1153,7 +1153,7 @@
         <div class="field span-2"><label>STATS / HIGHLIGHTS</label><input type="text" name="stats" value="${esc(item.stats)}" placeholder="Signal 4.2 · 12 Reports · 5 Badges"></div>
         <div class="field"><label>PROFILE URL</label><input type="url" name="url" value="${esc(item.url)}" required placeholder="https://..."></div>
         <div class="field"><label>ICON CLASS</label><input type="text" name="icon" value="${esc(item.icon || 'fa-solid fa-shield-halved')}" placeholder="fa-solid fa-bug"></div>
-        <div class="field span-2"><label>LIVE BADGE ID / EMBED URL (OPTIONAL — TRYHACKME)</label><input type="text" name="embedUrl" value="${esc(item.embedUrl)}" placeholder="TryHackMe userPublicId (e.g. 1234567) or https://tryhackme.com/api/v2/badges/public-profile?userPublicId=..."></div>
+        <div class="field span-2"><label>LIVE BADGE ID / EMBED URL (OPTIONAL — TRYHACKME)</label><input type="text" name="embedUrl" value="${esc(item.embedUrl)}" placeholder="https://tryhackme.com/badge/t/.../embed (or paste TryHackMe embed script)"></div>
       </div>`;
     }
     if (col === 'socials') {
