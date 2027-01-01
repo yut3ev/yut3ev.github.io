@@ -37,7 +37,7 @@
     writeups: ['title', 'slug', 'summary', 'content', 'title_ar', 'summary_ar', 'content_ar', 'category', 'platform', 'difficulty', 'tags', 'cover', 'date', 'series', 'seriesOrder', 'featured', 'published'],
     certificates: ['title', 'issuer', 'date', 'credentialId', 'url', 'image'],
     hof: ['company', 'title', 'cve', 'severity', 'bounty', 'date', 'url', 'logo', 'notes'],
-    platforms: ['name', 'handle', 'rank', 'stats', 'url', 'color', 'icon'],
+    platforms: ['name', 'handle', 'rank', 'stats', 'url', 'color', 'icon', 'embedUrl'],
     socials: ['platform', 'url', 'icon'],
     skills: ['name', 'category', 'level'],
     experience: ['role', 'company', 'period', 'description', 'url'],
@@ -1153,6 +1153,7 @@
         <div class="field span-2"><label>STATS / HIGHLIGHTS</label><input type="text" name="stats" value="${esc(item.stats)}" placeholder="Signal 4.2 · 12 Reports · 5 Badges"></div>
         <div class="field"><label>PROFILE URL</label><input type="url" name="url" value="${esc(item.url)}" required placeholder="https://..."></div>
         <div class="field"><label>ICON CLASS</label><input type="text" name="icon" value="${esc(item.icon || 'fa-solid fa-shield-halved')}" placeholder="fa-solid fa-bug"></div>
+        <div class="field span-2"><label>LIVE BADGE ID / EMBED URL (OPTIONAL — TRYHACKME)</label><input type="text" name="embedUrl" value="${esc(item.embedUrl)}" placeholder="TryHackMe userPublicId (e.g. 1234567) or https://tryhackme.com/api/v2/badges/public-profile?userPublicId=..."></div>
       </div>`;
     }
     if (col === 'socials') {

@@ -198,6 +198,18 @@
     return mermaidPromise;
   }
 
+  function safeBadgeEmbed(v) {
+    const raw = String(v || '').trim();
+    if (!raw) return '';
+    if (/^\d{3,12}$/.test(raw)) {
+      return `https://tryhackme.com/api/v2/badges/public-profile?userPublicId=${raw}`;
+    }
+    if (/^https:\/\/tryhackme\.com\/api\/v2\/badges\/public-profile\?userPublicId=\d+$/i.test(raw)) {
+      return raw;
+    }
+    return '';
+  }
+
   function platformsBlock() {
     const list = SITE.platforms || [];
     if (!list.length) return '';
@@ -205,8 +217,13 @@
       <div class="plat-grid">
         ${list.map((p) => {
           const c = /^#[0-9a-f]{3,8}$/i.test(p.color || '') ? p.color : COLORS.inky;
-          return `<a class="maze-box plat-card reveal" href="${safeUrl(p.url)}" target="_blank" rel="noopener" style="--accent:${c}">
-            <div class="plat-head">
+          const statsStr = String(p.stats || '').trim();
+          const hasParts = statsStr.includes('·') && !/Edit your/i.test(statsStr);
+          const statsHtml = !statsStr ? '' : hasParts
+            ? `<div class="plat-metrics">${statsStr.split('·').map((m) => m.trim()).filter(Boolean).map((m) => `<span class="plat-metric">${esc(m)}</span>`).join('')}</div>`
+            : `<p class="plat-stats">${esc(statsStr)}</p>`;
+          const embed = safeBadgeEmbed(p.embedUrl);
+          const headHtml = `<div class="plat-head">
               <div class="plat-id">
                 <div class="plat-ico"><i class="${iconCls(p.icon || 'fa-solid fa-shield-halved')}"></i></div>
                 <div class="plat-titles">
@@ -215,8 +232,21 @@
                 </div>
               </div>
               ${p.rank ? `<span class="plat-rank">${esc(p.rank)}</span>` : ''}
-            </div>
-            ${p.stats ? `<p class="plat-stats">${esc(p.stats)}</p>` : ''}
+            </div>`;
+          if (embed) {
+            return `<div class="maze-box plat-card reveal" style="--accent:${c}">
+              ${headHtml}
+              <div class="plat-embed"><iframe src="${esc(embed)}" title="${esc(p.name)} Live Badge" loading="lazy" referrerpolicy="no-referrer" scrolling="no" class="plat-embed-frame"></iframe></div>
+              ${statsHtml}
+              <a class="plat-foot plat-foot-link" href="${safeUrl(p.url)}" target="_blank" rel="noopener">
+                <span>${esc(p.handle || p.name)}</span>
+                <span class="plat-go" aria-hidden="true">PROFILE ↗</span>
+              </a>
+            </div>`;
+          }
+          return `<a class="maze-box plat-card reveal" href="${safeUrl(p.url)}" target="_blank" rel="noopener" style="--accent:${c}">
+            ${headHtml}
+            ${statsHtml}
             <div class="plat-foot">
               <span>${esc(p.handle || p.name)}</span>
               <span class="plat-go" aria-hidden="true">PROFILE ↗</span>

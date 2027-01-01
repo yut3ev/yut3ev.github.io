@@ -31,7 +31,7 @@ const FIELDS = {
   writeups: ['title', 'slug', 'summary', 'content', 'title_ar', 'summary_ar', 'content_ar', 'category', 'platform', 'difficulty', 'tags', 'cover', 'date', 'series', 'seriesOrder', 'featured', 'published'],
   certificates: ['title', 'issuer', 'date', 'credentialId', 'url', 'image'],
   hof: ['company', 'title', 'cve', 'severity', 'bounty', 'date', 'url', 'logo', 'notes'],
-  platforms: ['name', 'handle', 'rank', 'stats', 'url', 'color', 'icon'],
+  platforms: ['name', 'handle', 'rank', 'stats', 'url', 'color', 'icon', 'embedUrl'],
   socials: ['platform', 'url', 'icon'],
   skills: ['name', 'category', 'level'],
   experience: ['role', 'company', 'period', 'description', 'url'],

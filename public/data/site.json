@@ -454,12 +454,13 @@
     {
       "id": "28b84c66-8e78-4f65-adfc-fbe087b5df1c",
       "name": "TryHackMe",
-      "handle": "@yut3ev",
-      "rank": "Top Player",
-      "stats": "Edit your Rank / Rooms / Badges in /admin → Platforms",
-      "url": "https://tryhackme.com/",
+      "handle": "Yutaev · [0xE] GUARDIAN",
+      "rank": "Top 1%",
+      "stats": "Egypt #2 Monthly · #181 All-Time · 18-Day Streak",
+      "url": "https://tryhackme.com/p/Yutaev",
       "color": "#ff0000",
-      "icon": "fa-solid fa-flag"
+      "icon": "fa-solid fa-flag",
+      "embedUrl": ""
     },
     {
       "id": "217d28d2-ee95-441f-afc1-17dc4dc34cd5",
