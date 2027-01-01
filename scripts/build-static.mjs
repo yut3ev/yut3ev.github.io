@@ -225,6 +225,7 @@ const assetVer = crypto
 const tpl = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8')
   .replace(/href="\/css\/style\.css"/g, `href="/css/style.css?v=${assetVer}"`)
   .replace(/href="\/data\/site\.json"/g, `href="/data/site.json?v=${assetVer}"`)
+  .replace(/href="\/data\/site-index\.json"/g, `href="/data/site-index.json?v=${assetVer}"`)
   .replace(/src="(\/js\/[^"]+\.js)"/g, `src="$1?v=${assetVer}"`)
   .replace('</head>', `  <meta name="asset-ver" content="${assetVer}">\n</head>`);
 const s = data.settings || {};
@@ -672,4 +673,42 @@ const pgpKey = String(s.pgpPublicKey || '').trim()
   || '# PGP public key not configured yet.\n# Add your ASCII-armored key from /admin -> Profile & Texts.\n';
 fs.writeFileSync(path.join(OUT_DIR, 'pgp-key.asc'), pgpKey + '\n');
 
-console.log(`Built _site (SEO+GEO): ${urls.length} URLs, ${ogCount} OG PNG cards, llms.txt & llms-full.txt (${llmsFull.length}B), ${writeups.length} writeups in rss.xml.`);
+const calcReadTime = (md) => Math.max(1, Math.round(wordCount(md) / 200));
+const stripItemBody = ({ content, content_ar, ...rest }) => ({
+  ...rest,
+  readTime: calcReadTime(content),
+  hasAr: Boolean(content_ar),
+});
+const siteIndexData = {
+  settings: s,
+  socials,
+  skills,
+  experience: exp,
+  certificates: certs,
+  hof,
+  platforms,
+  writeups: writeups.map(stripItemBody),
+  projects: projects.map(stripItemBody),
+};
+const outDataDir = path.join(OUT_DIR, 'data');
+fs.mkdirSync(outDataDir, { recursive: true });
+fs.writeFileSync(path.join(outDataDir, 'site-index.json'), JSON.stringify(siteIndexData));
+
+const writeSplitItems = (subDir, list) => {
+  const dir = path.join(outDataDir, subDir);
+  fs.mkdirSync(dir, { recursive: true });
+  const brief = (x) => (x ? { title: x.title, title_ar: x.title_ar || '', slug: x.slug } : null);
+  list.forEach((item, idx) => {
+    const payload = {
+      ...item,
+      readTime: calcReadTime(item.content),
+      newer: brief(list[idx - 1]),
+      older: brief(list[idx + 1]),
+    };
+    fs.writeFileSync(path.join(dir, `${item.slug}.json`), JSON.stringify(payload));
+  });
+};
+writeSplitItems('writeups', writeups);
+writeSplitItems('projects', projects);
+
+console.log(`Built _site (SEO+GEO): ${urls.length} URLs, ${ogCount} OG PNG cards, site-index.json (${(Buffer.byteLength(JSON.stringify(siteIndexData)) / 1024).toFixed(1)} KB), ${writeups.length} split writeups, ${projects.length} split projects, llms.txt & llms-full.txt (${llmsFull.length}B), ${writeups.length} writeups in rss.xml.`);

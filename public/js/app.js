@@ -6,6 +6,8 @@
   let SITE = null;
   let RAW_DATA = null;
   let STATIC_MODE = false;
+  let SPLIT_DATA = false;
+  const POST_CACHE = new Map();
   let POST_VIEWS = {};
   let LANG = localStorage.getItem('pm_lang') === 'ar' ? 'ar' : 'en';
   let THEME = localStorage.getItem('pm_theme') === 'light' ? 'light' : 'dark';
@@ -113,7 +115,8 @@
   const byDate = (a, b) => String(b.date || '').localeCompare(String(a.date || ''));
   const calcReadTime = (md) => Math.max(1, Math.round(String(md || '').split(/\s+/).filter(Boolean).length / 200));
   const sanitizeHtml = (html) => (window.DOMPurify ? window.DOMPurify.sanitize(String(html || ''), { USE_PROFILES: { html: true } }) : String(html || ''));
-  const parseMd = (md) => sanitizeHtml(window.marked ? window.marked.parse(String(md || ''), { gfm: true }) : `<pre>${esc(md || '')}</pre>`);
+  const parseMd = (md) => sanitizeHtml(window.marked ? window.marked.parse(String(md || ''), { gfm: true }) : `<pre>${esc(md || '')}</pre>`)
+    .replace(/<img(?![^>]*\bloading=)/gi, '<img loading="lazy" decoding="async"');
   const isArabic = (s) => {
     const str = String(s || '');
     const ar = (str.match(/[\u0600-\u06FF]/g) || []).length;
@@ -876,13 +879,35 @@
 
   async function viewPost(kind, slugParam) {
     let item;
-    if (STATIC_MODE && RAW_DATA) {
-      const list = (RAW_DATA[kind] || []).filter((x) => x.published !== false).sort(byDate);
-      const idx = list.findIndex((x) => x.slug === slugParam);
-      if (idx < 0) return view404();
-      const it = list[idx];
-      const brief = (x) => (x ? { title: x.title, title_ar: x.title_ar || '', slug: x.slug } : null);
-      item = { ...it, html: parseMd(it.content), html_ar: it.content_ar ? parseMd(it.content_ar) : '', readTime: calcReadTime(it.content), newer: brief(list[idx - 1]), older: brief(list[idx + 1]) };
+    if (STATIC_MODE) {
+      if (SPLIT_DATA) {
+        const cacheKey = `${kind}:${slugParam}`;
+        if (POST_CACHE.has(cacheKey)) {
+          item = POST_CACHE.get(cacheKey);
+        } else {
+          app.innerHTML = '<div class="loading"><span class="pac" style="--s:34px"></span><p>LOADING...</p></div>';
+          try {
+            const av = $('meta[name="asset-ver"]')?.content;
+            const rawItem = await getJSON(`/data/${kind}/${encodeURIComponent(slugParam)}.json${av ? `?v=${av}` : ''}`);
+            item = {
+              ...rawItem,
+              html: parseMd(rawItem.content),
+              html_ar: rawItem.content_ar ? parseMd(rawItem.content_ar) : '',
+              readTime: rawItem.readTime || calcReadTime(rawItem.content),
+            };
+            POST_CACHE.set(cacheKey, item);
+          } catch (e) { return view404(); }
+        }
+      } else if (RAW_DATA) {
+        const list = (RAW_DATA[kind] || []).filter((x) => x.published !== false).sort(byDate);
+        const idx = list.findIndex((x) => x.slug === slugParam);
+        if (idx < 0) return view404();
+        const it = list[idx];
+        const brief = (x) => (x ? { title: x.title, title_ar: x.title_ar || '', slug: x.slug } : null);
+        item = { ...it, html: parseMd(it.content), html_ar: it.content_ar ? parseMd(it.content_ar) : '', readTime: calcReadTime(it.content), newer: brief(list[idx - 1]), older: brief(list[idx + 1]) };
+      } else {
+        return view404();
+      }
     } else {
       try {
         item = await getJSON(`/api/${kind}/${encodeURIComponent(slugParam)}`);
@@ -1223,14 +1248,28 @@
   function readProgress(isWriteup = false) {
     const bar = $('#readbar'); const eat = $('.rb-eaten', bar); const pac = $('.rb-pac', bar);
     bar.hidden = false;
-    const on = () => {
-      const h = document.documentElement; const max = h.scrollHeight - h.clientHeight;
-      const p = max > 0 ? Math.min(1, h.scrollTop / max) : 1;
-      eat.style.width = (p * 100) + '%'; pac.style.left = `calc(${p * 100}% - ${p * 16}px)`;
+    let rafId = 0;
+    const update = () => {
+      rafId = 0;
+      const h = document.documentElement;
+      const max = h.scrollHeight - h.clientHeight;
+      const p = max > 0 ? Math.min(1, Math.max(0, h.scrollTop / max)) : 1;
+      eat.style.transform = `scaleX(${p})`;
+      pac.style.transform = `translate3d(${p * Math.max(0, bar.clientWidth - 16)}px, 0, 0)`;
       if (isWriteup && p >= 0.94) window.PacAch?.unlock('bookworm');
     };
-    on(); window.addEventListener('scroll', on, { passive: true });
-    live.push({ destroy: () => { window.removeEventListener('scroll', on); bar.hidden = true; } });
+    const on = () => {
+      if (!rafId) rafId = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', on, { passive: true });
+    live.push({
+      destroy: () => {
+        window.removeEventListener('scroll', on);
+        if (rafId) cancelAnimationFrame(rafId);
+        bar.hidden = true;
+      },
+    });
   }
 
   // ------------------------------------------------------------ chrome
@@ -1378,7 +1417,7 @@
       sendTelemetry(p);
     }
     if (location.hash) setTimeout(() => document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }), 50);
-    else window.scrollTo(0, 0);
+    else window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     reveal();
   }
 
@@ -1470,12 +1509,27 @@
     if (!loadedLocal) {
       try {
         const av = $('meta[name="asset-ver"]')?.content;
-        const raw = await getJSON(av ? `/data/site.json?v=${av}` : '/data/site.json');
-        RAW_DATA = raw;
+        const qs = av ? `?v=${av}` : '';
+        let raw;
+        try {
+          raw = await getJSON(`/data/site-index.json${qs}`);
+          SPLIT_DATA = true;
+        } catch (err) {
+          if (err && err.status === 404) {
+            raw = await getJSON(`/data/site.json${qs}`);
+            RAW_DATA = raw;
+            SPLIT_DATA = false;
+          } else {
+            throw err;
+          }
+        }
         STATIC_MODE = true;
         const pubList = (arr) => (arr || [])
           .filter((x) => x.published !== false)
-          .map(({ content, content_ar, ...rest }) => ({ ...rest, readTime: calcReadTime(content) }));
+          .map(({ content, content_ar, ...rest }) => ({
+            ...rest,
+            readTime: rest.readTime || calcReadTime(content),
+          }));
         SITE = {
           settings: raw.settings || {},
           aboutHtml: parseMd(raw.settings?.about || ''),
