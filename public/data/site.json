@@ -59,6 +59,12 @@
       "platform": "Medium",
       "url": "https://medium.com/@yutaev",
       "icon": "fa-brands fa-medium"
+    },
+    {
+      "id": "a1876770-e3d2-4c80-ab7b-66610d7d929e",
+      "platform": "Instagram",
+      "url": "https://www.instagram.com/moashr3f",
+      "icon": "fa-brands fa-instagram"
     }
   ],
   "skills": [
