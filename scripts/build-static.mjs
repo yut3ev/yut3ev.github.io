@@ -35,6 +35,7 @@ const isAbsHttp = (u) => /^https?:\/\//i.test(String(u || '').trim());
 
 const CAT_COLORS = {
   'Bug Bounty': '#ff0000',
+  THM: '#ff0000',
   CTF: '#00ffff',
   OSINT: '#00ffff',
   DFIR: '#ffb852',

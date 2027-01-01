@@ -1071,7 +1071,7 @@
         <div class="field">
           <label>CATEGORY</label>
           <input type="text" name="category" list="cat-list" value="${esc(item.category || 'Bug Bounty')}">
-          <datalist id="cat-list"><option value="Bug Bounty"><option value="CTF"><option value="DFIR"><option value="Research"></datalist>
+          <datalist id="cat-list"><option value="THM"><option value="Bug Bounty"><option value="CTF"><option value="OSINT"><option value="DFIR"><option value="Research"></datalist>
         </div>
         <div class="field">
           <label>DIFFICULTY</label>

@@ -126,7 +126,7 @@
     if (isNaN(x)) return esc(d);
     return x.toLocaleDateString(LANG === 'ar' ? 'ar-EG' : 'en-US', { year: 'numeric', month: 'short', day: '2-digit' }).toUpperCase();
   };
-  const CATS = { 'Bug Bounty': COLORS.blinky, CTF: COLORS.inky, OSINT: COLORS.inky, DFIR: COLORS.clyde, Research: COLORS.pinky };
+  const CATS = { 'Bug Bounty': COLORS.blinky, THM: COLORS.blinky, CTF: COLORS.inky, OSINT: COLORS.inky, DFIR: COLORS.clyde, Research: COLORS.pinky };
   const catColor = (c) => CATS[c] || COLORS.pac;
   const pickLang = (o, k) => (LANG === 'ar' && o && o[k + '_ar']) ? o[k + '_ar'] : (o?.[k] || '');
   const SEV_COLORS = { Critical: '#ff2b2b', High: '#ff7a33', Medium: COLORS.pac, Low: '#3dff7a', Info: COLORS.inky };
