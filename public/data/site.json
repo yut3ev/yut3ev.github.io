@@ -179,64 +179,7 @@
       "published": true
     }
   ],
-  "writeups": [
-    {
-      "id": "4ec8f04a-5cea-4ad3-8b43-17ffe52885b8",
-      "title": "Bug Bounty Recon Methodology",
-      "slug": "bug-bounty-recon-methodology",
-      "summary": "The recon workflow I follow before touching a target: scope, assets, endpoints and the interesting stuff.",
-      "category": "Bug Bounty",
-      "platform": "Methodology",
-      "difficulty": "Medium",
-      "tags": [
-        "recon",
-        "methodology",
-        "web"
-      ],
-      "cover": "",
-      "date": "2026-02-10",
-      "featured": true,
-      "published": true,
-      "content": "## 1. Read the scope\n\nAlways start with the program policy — what's in scope, what's out, and which vulnerability classes are excluded.\n\n## 2. Asset discovery\n\n```bash\nsubfinder -d target.com -all -silent > subs.txt\ncat subs.txt | httpx -silent -status-code -title > live.txt\n```\n\n## 3. Endpoint discovery\n\n- Crawl with **katana** / Burp\n- Pull historical URLs (`waybackurls`, `gau`)\n- Grep JavaScript files for API routes and secrets\n\n## 4. Prioritise\n\n| Signal | Why it matters |\n|---|---|\n| Old / staging hosts | Less hardened |\n| File uploads | RCE / XSS / SSRF |\n| ID parameters | IDOR |\n\n> Recon is not a phase, it's a loop.\n\n*This is a sample writeup — edit or delete it from the admin panel.*"
-    },
-    {
-      "id": "40873862-2e0d-48bf-91bd-02666058c521",
-      "title": "Volatility 3 Cheat Sheet for Memory Forensics",
-      "slug": "volatility-3-cheat-sheet",
-      "summary": "The plugins I reach for first when a memory dump lands on my desk.",
-      "category": "DFIR",
-      "platform": "Notes",
-      "difficulty": "Easy",
-      "tags": [
-        "volatility",
-        "memory",
-        "forensics"
-      ],
-      "cover": "",
-      "date": "2026-01-20",
-      "featured": false,
-      "published": true,
-      "content": "## Identify the image\n\n```bash\nvol -f mem.raw windows.info\n```\n\n## Processes\n\n```bash\nvol -f mem.raw windows.pslist\nvol -f mem.raw windows.pstree\nvol -f mem.raw windows.psscan   # finds hidden / unlinked processes\n```\n\n## Network & command lines\n\n```bash\nvol -f mem.raw windows.netscan\nvol -f mem.raw windows.cmdline\n```\n\n## Injected code\n\n```bash\nvol -f mem.raw windows.malfind --dump\n```\n\n*Sample writeup — edit it from the admin panel.*"
-    },
-    {
-      "id": "60e69826-d92e-45e0-ad18-71b0666c14ee",
-      "title": "How My CTF Writeups Are Structured",
-      "slug": "how-my-ctf-writeups-are-structured",
-      "summary": "Template I use for every CTF challenge: enumeration, foothold, privesc, lessons learned.",
-      "category": "CTF",
-      "platform": "HackTheBox",
-      "difficulty": "Easy",
-      "tags": [
-        "ctf",
-        "template"
-      ],
-      "cover": "",
-      "date": "2025-12-05",
-      "featured": false,
-      "published": true,
-      "content": "## Enumeration\n\n```bash\nnmap -sC -sV -oN nmap.txt 10.10.10.10\n```\n\n## Foothold\n\nExplain the vulnerability and how you exploited it.\n\n## Privilege escalation\n\nWhat misconfiguration led to root?\n\n## Lessons learned\n\n- ...\n\n*Sample writeup — edit it from the admin panel.*"
-    }
-  ],
+  "writeups": [],
   "certificates": [
     {
       "id": "b9e1916f-df23-4e7a-a155-e5b64f90aeb9",
