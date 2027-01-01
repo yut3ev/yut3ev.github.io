@@ -402,22 +402,67 @@
   ],
   "certificates": [
     {
-      "id": "b9e1916f-df23-4e7a-a155-e5b64f90aeb9",
-      "title": "Your Certificate Here",
-      "issuer": "Edit me in /admin → Certificates",
-      "date": "2025-06-01",
-      "credentialId": "",
+      "id": "dfd35556-4bf7-43ed-95ae-9e4994140147",
+      "title": "Digital Forensics Fundamentals",
+      "issuer": "Netriders",
+      "date": "2026-09-01",
+      "credentialId": "e39208525a196c67",
       "url": "",
-      "image": ""
+      "image": "/uploads/certificates/netriders-digital-forensics-fundamentals.webp"
     },
     {
-      "id": "5c0c3679-7ee3-4838-b69e-d4db2da9eff1",
-      "title": "Another Certificate",
-      "issuer": "Issuer name",
-      "date": "2024-11-01",
+      "id": "56a5d46a-cb8b-4944-ac5f-43c0be4283cf",
+      "title": "Digital Forensics Investigator",
+      "issuer": "Information Technology Institute (ITI)",
+      "date": "2026-09-01",
+      "credentialId": "hxAcXOn007",
+      "url": "",
+      "image": "/uploads/certificates/iti-digital-forensics-investigator.webp"
+    },
+    {
+      "id": "6906b310-d313-4753-9dd8-a2c0ed52dba0",
+      "title": "Digital Forensics",
+      "issuer": "The Open University (OpenLearn)",
+      "date": "2026-09-01",
       "credentialId": "",
       "url": "",
-      "image": ""
+      "image": "/uploads/certificates/open-university-digital-forensics.webp"
+    },
+    {
+      "id": "beb876c5-5448-4b63-9e20-a4253864181c",
+      "title": "CompTIA Pentest+ Certificate",
+      "issuer": "TryHackMe",
+      "date": "2026-06-01",
+      "credentialId": "THM-9EEOJQEEFP",
+      "url": "https://tryhackme.com/certificate/THM-9EEOJQEEFP",
+      "image": "/uploads/certificates/thm-comptia-pentest-plus.webp"
+    },
+    {
+      "id": "24bbda33-b251-469f-9c43-17e7f351c203",
+      "title": "Cyber Security 101 Certificate",
+      "issuer": "TryHackMe",
+      "date": "2026-06-01",
+      "credentialId": "THM-JKLN8EG40U",
+      "url": "https://tryhackme.com/certificate/THM-JKLN8EG40U",
+      "image": "/uploads/certificates/thm-cyber-security-101.webp"
+    },
+    {
+      "id": "f91fb5d8-8d73-4e54-acb7-0c43e3507e14",
+      "title": "Pre Security Certificate",
+      "issuer": "TryHackMe",
+      "date": "2026-06-01",
+      "credentialId": "THM-MQN4ZMDQAP",
+      "url": "https://tryhackme.com/certificate/THM-MQN4ZMDQAP",
+      "image": "/uploads/certificates/thm-pre-security.webp"
+    },
+    {
+      "id": "52f65219-50dd-4ad0-9a01-2596b1284fd0",
+      "title": "Foundation Level Threat Intelligence Analyst",
+      "issuer": "arcX",
+      "date": "2025-10-01",
+      "credentialId": "d531fec1192857c53b4e698ac3612c5202b10ab8",
+      "url": "https://arcx.io/verify-certificate?id=d531fec1192857c53b4e698ac3612c5202b10ab8&k=44e3069ab15f4c90b24f728577371a80",
+      "image": "/uploads/certificates/arcx-threat-intelligence-analyst.webp"
     }
   ],
   "hof": [

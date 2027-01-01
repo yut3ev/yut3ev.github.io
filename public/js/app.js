@@ -326,6 +326,8 @@
   function certCard(c, i) {
     const f = FRUITS[i % FRUITS.length];
     const isPdf = /\.pdf$/i.test(c.image || '');
+    const rawId = String(c.credentialId || '').trim();
+    const shortId = rawId.length > 18 ? `${rawId.slice(0, 14)}…` : rawId;
     return `<div class="card cert reveal" style="--accent:${COLORS.pinky}">
       <div class="cert-head">
         <div class="cert-fruit">${fruitSVG(i, 30)}</div>
@@ -335,7 +337,7 @@
       <h3>${esc(c.title)}</h3>
       ${c.issuer ? `<div class="cert-issuer"><i class="fa-solid fa-award"></i> ${esc(c.issuer)}</div>` : ''}
       <div class="cert-foot">
-        <span class="cert-date">${fmtDate(c.date)}${c.credentialId ? ` · ID ${esc(c.credentialId)}` : ''}</span>
+        <span class="cert-date"${rawId ? ` title="${esc(rawId)}"` : ''}>${fmtDate(c.date)}${shortId ? ` · ID ${esc(shortId)}` : ''}</span>
         <div class="cert-actions">
           ${c.url ? `<a class="btn btn-sm btn-pink" href="${safeUrl(c.url)}" target="_blank" rel="noopener">${t('verify')}</a>` : ''}
           ${isPdf ? `<a class="btn btn-sm btn-cyan" href="${esc(c.image)}" target="_blank" rel="noopener">${t('view_pdf')}</a>` : ''}
