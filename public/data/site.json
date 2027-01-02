@@ -295,7 +295,7 @@
         "crypto",
         "geoint"
       ],
-      "cover": "/uploads/writeups/thm-sakura-room/cover.webp",
+      "cover": "/uploads/writeups/thm-sakura-room/cover-v2.webp",
       "date": "2027-01-01",
       "series": "",
       "seriesOrder": 0,
@@ -322,7 +322,7 @@
         "wigle",
         "metadata"
       ],
-      "cover": "/uploads/writeups/thm-ohsint/cover.webp",
+      "cover": "/uploads/writeups/thm-ohsint/cover-v2.webp",
       "date": "2027-01-01",
       "series": "",
       "seriesOrder": 0,
@@ -429,7 +429,7 @@
         "hardening",
         "pentesting"
       ],
-      "cover": "/uploads/writeups/thm-host-server-configuration-reviews/cover.webp",
+      "cover": "/uploads/writeups/thm-host-server-configuration-reviews/cover-v2.webp",
       "date": "2026-12-30",
       "series": "",
       "seriesOrder": 0,
@@ -455,7 +455,7 @@
         "threat-intel",
         "mitre-attack"
       ],
-      "cover": "/uploads/writeups/thm-red-team-threat-intel/cover.webp",
+      "cover": "/uploads/writeups/thm-red-team-threat-intel/cover-v2.webp",
       "date": "2026-12-30",
       "series": "",
       "seriesOrder": 0,
@@ -481,7 +481,7 @@
         "malware-analysis",
         "red-team"
       ],
-      "cover": "/uploads/writeups/thm-intro-to-windows-api/cover.webp",
+      "cover": "/uploads/writeups/thm-intro-to-windows-api/cover-v2.webp",
       "date": "2026-12-30",
       "series": "",
       "seriesOrder": 0,
