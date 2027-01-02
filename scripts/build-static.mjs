@@ -508,8 +508,19 @@ const sections = [
 
 for (const [route, title, desc, priority, schemaType, pre] of sections) {
   const url = `${baseUrl}/${route}/`;
+  const pageNode = {
+    '@type': schemaType,
+    name: title,
+    description: desc,
+    url,
+    isPartOf: { '@id': `${baseUrl}/#website` },
+    ...(schemaType === 'ProfilePage'
+      ? { mainEntity: { '@id': `${baseUrl}/#person` } }
+      : { about: { '@id': `${baseUrl}/#person` } }),
+  };
   const graph = [
-    { '@type': schemaType, name: title, description: desc, url, isPartOf: { '@id': `${baseUrl}/#website` }, about: { '@id': `${baseUrl}/#person` } },
+    pageNode,
+    personNode,
     breadcrumbs([[brand, `${baseUrl}/`], [title.split(' — ')[0], url]]),
   ];
   if (route === 'about') {
@@ -590,6 +601,7 @@ for (const w of writeups) {
         author: { '@id': `${baseUrl}/#person` },
         publisher: { '@id': `${baseUrl}/#person` },
       },
+      personNode,
       breadcrumbs([[brand, `${baseUrl}/`], ['Writeups', `${baseUrl}/writeups/`], [w.title, url]]),
     ],
   };
@@ -640,8 +652,9 @@ for (const p of projects) {
         ...(p.github && isAbsHttp(p.github) ? { codeRepository: p.github } : {}),
         ...(isoDate ? { datePublished: isoDate } : {}),
         ...((p.tags || []).length ? { keywords: p.tags.join(', ') } : {}),
-        author: { '@type': 'Person', name: author, url: `${baseUrl}/` },
+        author: { '@id': `${baseUrl}/#person` },
       },
+      personNode,
       breadcrumbs([[brand, `${baseUrl}/`], ['Projects', `${baseUrl}/projects/`], [p.title, url]]),
     ],
   };
