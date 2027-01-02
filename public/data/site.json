@@ -9,7 +9,7 @@
       "Threat Intelligence Analyst"
     ],
     "tagline": "I hunt bugs, chase threats and investigate digital crime scenes — one dot at a time.",
-    "about": "Hey, I'm **Muhamed Ashraf** (**yutaev** / **yut3ev**) — a Cyber Security Engineer, Bug Hunter on HackerOne, Digital Forensics Investigator, and Foundation Level Threat Intelligence Analyst, studying at **Beni-Suef University**.\n\nMy focus spans **Web Application Pentesting**, **Network Security**, **Red Teaming**, **OSINT**, **Digital Forensics (DFIR)**, and **Cyber Threat Intelligence** — combining offensive methodology (CompTIA PenTest+) with hands-on investigation, CTFs, and responsible bug bounty hunting.\n\n> Every system is a maze. My job is to find every path the ghosts could take.\n\nOn this site you'll find my **TryHackMe & security writeups** (EN & AR), **certifications**, and **research**.",
+    "about": "**Muhamed Ashraf** (**yutaev** / **yut3ev**) — Cyber Security Engineer, Bug Hunter on HackerOne, Digital Forensics Investigator, and Foundation Level Threat Intelligence Analyst, studying at **Beni-Suef University**.\n\nStrong technical foundation across **Networking (CCNA, TCP/IP, Routing & Switching)**, **Network Security**, **Linux Administration & Hardening**, and **Windows Internals**, combined with hands-on offensive & defensive skills in **Web Application Pentesting (OWASP Top 10)**, **Penetration Testing (CompTIA PenTest+)**, **Red Teaming**, **OSINT / IMINT**, **Digital Forensics (DFIR)**, and **Cyber Threat Intelligence (MITRE ATT&CK, Pyramid of Pain)**.\n\nRanked **Top 1% globally on TryHackMe** (`[0xE] Guardian`, Egypt #2 Monthly) with 7 verified cybersecurity certifications and published bilingual (EN/AR) technical writeups and privacy research.",
     "avatar": "/uploads/avatar.jpg",
     "location": "Egypt",
     "email": "you@example.com",
@@ -71,110 +71,174 @@
   ],
   "skills": [
     {
-      "id": "e6941830-ae3e-49e5-acfa-bbc434324cb2",
-      "name": "Web Application Pentesting",
-      "category": "Offensive & Red Team",
+      "id": "3b7ea599-7366-4202-a8b8-c99a37d1f764",
+      "name": "Networking Fundamentals (CCNA · TCP/IP · OSI)",
+      "category": "Networking & Systems",
       "level": 0
     },
     {
-      "id": "1e3106a8-b96d-4784-a6ee-338fd04b8a5c",
+      "id": "bd2f5c44-9b2e-4414-990c-3f5d631b173c",
+      "name": "Network Security & Traffic Analysis",
+      "category": "Networking & Systems",
+      "level": 0
+    },
+    {
+      "id": "0439ff13-dd4d-4ec6-916f-f7d1af292db8",
+      "name": "Linux Administration & Hardening",
+      "category": "Networking & Systems",
+      "level": 0
+    },
+    {
+      "id": "e02ac0f0-4165-4bd2-8520-440908ec4205",
+      "name": "Windows Internals & Windows API",
+      "category": "Networking & Systems",
+      "level": 0
+    },
+    {
+      "id": "d1a4999e-392a-4c96-be27-eca282d93d1d",
+      "name": "Host & Server Configuration Auditing",
+      "category": "Networking & Systems",
+      "level": 0
+    },
+    {
+      "id": "299de7b4-0e03-4cb7-a624-bf0309cf99f8",
+      "name": "DNS, HTTP/S, Routing & Switching",
+      "category": "Networking & Systems",
+      "level": 0
+    },
+    {
+      "id": "7776f597-73e6-4574-a497-1e3fd7995d6f",
+      "name": "Web Application Pentesting (OWASP Top 10)",
+      "category": "Offensive & Pentesting",
+      "level": 0
+    },
+    {
+      "id": "e969ddc7-eaa1-4e31-a127-ac45d9c06364",
       "name": "Penetration Testing (CompTIA PenTest+)",
-      "category": "Offensive & Red Team",
+      "category": "Offensive & Pentesting",
       "level": 0
     },
     {
-      "id": "fa8cacb0-348d-4b5d-b24e-8b37ae63de85",
+      "id": "11bde5c9-896c-4a86-b79b-7253fff5d4a3",
       "name": "Bug Bounty Hunting",
-      "category": "Offensive & Red Team",
+      "category": "Offensive & Pentesting",
       "level": 0
     },
     {
-      "id": "b8a7caf4-3899-41e1-9769-a5a7c6606e96",
-      "name": "Red Teaming",
-      "category": "Offensive & Red Team",
+      "id": "f2712527-1300-49b6-9410-84362b637897",
+      "name": "Red Teaming & Adversary Emulation",
+      "category": "Offensive & Pentesting",
       "level": 0
     },
     {
-      "id": "8e156b19-81ed-4821-a99f-e0220e2fcd40",
-      "name": "Network Security",
-      "category": "Offensive & Red Team",
+      "id": "8139f7d8-c391-4b52-a5b9-b504609c4f35",
+      "name": "Reconnaissance & Enumeration",
+      "category": "Offensive & Pentesting",
       "level": 0
     },
     {
-      "id": "e7c906b4-bcff-4f93-b508-1d38ef622c93",
+      "id": "ef67809e-284a-4a6e-8f27-2e5edb4cd134",
       "name": "CTF Challenges",
-      "category": "Offensive & Red Team",
+      "category": "Offensive & Pentesting",
       "level": 0
     },
     {
-      "id": "6e57747c-6a66-4a9c-9a8c-bb379889488b",
+      "id": "f29fc922-433f-4125-a9fb-33462d440050",
       "name": "Digital Forensics (DFIR)",
-      "category": "Forensics & Intelligence",
+      "category": "Forensics & Threat Intel",
       "level": 0
     },
     {
-      "id": "ab164946-a59a-4de7-a73b-d26d41326a29",
+      "id": "1fa52b2d-cc74-4c04-acf6-18c8b53d0969",
       "name": "Digital Forensics Investigation",
-      "category": "Forensics & Intelligence",
+      "category": "Forensics & Threat Intel",
       "level": 0
     },
     {
-      "id": "512503c7-f1f4-40be-ba38-e1a5ccb110ad",
-      "name": "OSINT (Open Source Intelligence)",
-      "category": "Forensics & Intelligence",
+      "id": "148df8f2-d316-4a0e-901a-fd54c24238a2",
+      "name": "OSINT, IMINT & GEOINT",
+      "category": "Forensics & Threat Intel",
       "level": 0
     },
     {
-      "id": "cc38b9de-91cb-4fe1-b261-55f0a1268068",
-      "name": "Threat Intelligence Analysis (CTI)",
-      "category": "Forensics & Intelligence",
+      "id": "aac554af-79cc-47a2-94e0-e3228d6e1831",
+      "name": "Cyber Threat Intelligence (CTI)",
+      "category": "Forensics & Threat Intel",
       "level": 0
     },
     {
-      "id": "0f49a0db-8092-4770-b0a9-1977dfe0d239",
-      "name": "Intelligence Analysis",
-      "category": "Forensics & Intelligence",
+      "id": "8731ac78-a22e-4201-92b1-71bac7e6dbe7",
+      "name": "MITRE ATT&CK & Pyramid of Pain",
+      "category": "Forensics & Threat Intel",
       "level": 0
     },
     {
-      "id": "2b5d78fa-e323-4527-b761-f1c3a591dfa1",
-      "name": "Digital Security",
-      "category": "Forensics & Intelligence",
+      "id": "83416030-ae4c-40dd-99ed-4fcc42a2ce22",
+      "name": "Client-Side Privacy & Network Auditing",
+      "category": "Forensics & Threat Intel",
       "level": 0
     },
     {
-      "id": "558602a9-cb2d-41e2-ac41-b2fc7bbdb2b1",
+      "id": "e28d0d38-80b9-4c4a-952a-515d58f6ec1b",
       "name": "Burp Suite",
-      "category": "Tools & Platforms",
+      "category": "Pentest Tools & Scripting",
       "level": 0
     },
     {
-      "id": "5457915b-8df3-49f9-87fd-5255c2b4fa35",
-      "name": "Linux & Bash",
-      "category": "Tools & Platforms",
+      "id": "c65ae09a-adc2-4aee-8650-8adf72c28a18",
+      "name": "Nmap & Wireshark",
+      "category": "Pentest Tools & Scripting",
       "level": 0
     },
     {
-      "id": "7fdfbabf-7b47-4011-91be-921d17d317ff",
-      "name": "Python",
-      "category": "Tools & Platforms",
+      "id": "ed25e8e4-55f3-424e-9e9a-a0f00a529b43",
+      "name": "Metasploit, Gobuster & ffuf",
+      "category": "Pentest Tools & Scripting",
       "level": 0
     },
     {
-      "id": "176d8e0d-bf6f-4623-8b93-f51f6236c2e3",
-      "name": "TryHackMe (Top 1% · [0xE] Guardian)",
-      "category": "Tools & Platforms",
+      "id": "b6748333-bfb8-48d2-a5f2-03337ef2e700",
+      "name": "SQLmap, Hydra & Hashcat / John",
+      "category": "Pentest Tools & Scripting",
+      "level": 0
+    },
+    {
+      "id": "748de1d6-06ae-4c19-9633-6af481107371",
+      "name": "ExifTool, CyberChef & DevTools",
+      "category": "Pentest Tools & Scripting",
+      "level": 0
+    },
+    {
+      "id": "018dbed1-0cad-4d64-a765-03d684297a0f",
+      "name": "Python & Bash Scripting",
+      "category": "Pentest Tools & Scripting",
       "level": 0
     }
   ],
   "experience": [
     {
-      "id": "824af7f3-25e9-44e0-988b-39ded43f748a",
+      "id": "5574fc20-771f-45b2-80e6-c5ed04333905",
       "role": "Bug Hunter",
       "company": "HackerOne",
       "period": "Sep 2025 — Present",
       "url": "https://hackerone.com/",
-      "description": "Hunting and responsibly disclosing web application and network security vulnerabilities across public and private bug bounty programs (Penetration Testing, Red Teaming & Digital Security)."
+      "description": "Conducting web application and API security assessments across public and private bug bounty programs — performing recon, OWASP Top 10 testing (XSS, IDOR, Broken Access Control, Auth flaws, Injection), Burp Suite traffic inspection, and writing clear PoC and remediation reports."
+    },
+    {
+      "id": "fe9695ed-2c9d-4464-a652-6b922fbe4f3b",
+      "role": "Offensive Security & DFIR Practitioner",
+      "company": "TryHackMe (Top 1% · [0xE] Guardian)",
+      "period": "Mar 2025 — Present",
+      "url": "https://tryhackme.com/p/Yutaev",
+      "description": "Ranked Top 1% globally (Egypt #2 Monthly / #181 All-Time, 760+ questions solved, 4 learning paths completed including CompTIA PenTest+, Cyber Security 101 & Pre Security). Hands-on labs covering Web & Network Pentesting, Linux/Windows host configuration reviews, Windows API internals, Red Team Threat Intel, OSINT/IMINT, and Digital Forensics."
+    },
+    {
+      "id": "f3d7ac18-fff1-4224-87cd-69b008af7c34",
+      "role": "Cybersecurity Researcher & Technical Writer",
+      "company": "Medium & LinkedIn (yutaev)",
+      "period": "2025 — Present",
+      "url": "https://medium.com/@yutaev",
+      "description": "Publishing practical bilingual (EN/AR) security writeups and technical analyses covering OSINT/IMINT investigations, Digital Forensics (DFIR), Threat Intelligence frameworks (MITRE ATT&CK, Pyramid of Pain, Diamond Model), Windows API internals, host hardening, and browser DevTools client-side privacy audits."
     }
   ],
   "projects": [
