@@ -266,7 +266,7 @@
     const summary = pickLang(w, 'summary');
     const rtl = (LANG === 'ar' && !!(w.title_ar || w.summary_ar)) || isArabic(title + ' ' + summary);
     return `<a class="card reveal ${rtl ? 'rtl' : ''}" ${rtl ? 'dir="rtl"' : ''} href="/writeups/${encodeURIComponent(w.slug)}" style="--accent:${c}">
-      ${w.cover ? `<div class="card-img"><img src="${esc(w.cover)}" alt="" loading="lazy" decoding="async"></div>` : ''}
+      ${w.cover ? `<div class="card-img"><img src="${esc(w.cover)}" alt="" width="960" height="540" loading="lazy" decoding="async"></div>` : ''}
       <div class="card-body">
         <div class="card-meta"><span class="badge">${ghostSVG(c, 12)} ${esc(w.category || 'WRITEUP')}</span>
           ${w.difficulty ? `<span class="diff diff-${slug(w.difficulty)}">${esc(w.difficulty)}</span>` : ''}
@@ -286,7 +286,7 @@
     const c = colors[i % colors.length];
     const rtl = isArabic(p.title + ' ' + p.summary);
     return `<a class="card reveal ${rtl ? 'rtl' : ''}" ${rtl ? 'dir="rtl"' : ''} href="/projects/${encodeURIComponent(p.slug)}" style="--accent:${c}">
-      ${p.image ? `<div class="card-img"><img src="${esc(p.image)}" alt="" loading="lazy" decoding="async"></div>` : ''}
+      ${p.image ? `<div class="card-img"><img src="${esc(p.image)}" alt="" width="960" height="540" loading="lazy" decoding="async"></div>` : ''}
       <div class="card-body">
         <div class="card-level"><span class="proj-lvl">${lvl(i)}</span>${p.featured ? '<span class="proj-feat">★ FEATURED</span>' : ''}</div>
         <h3>${esc(p.title)}</h3>
@@ -333,7 +333,7 @@
         <div class="cert-fruit">${fruitSVG(i, 30)}</div>
         <span class="cert-pts">★ ${f.pts} PTS</span>
       </div>
-      ${c.image && !isPdf ? `<img class="cert-thumb" src="${esc(c.image)}" alt="${esc(c.title)}" loading="lazy" decoding="async" data-zoom>` : ''}
+      ${c.image && !isPdf ? `<img class="cert-thumb" src="${esc(c.image)}" alt="${esc(c.title)}" width="400" height="240" loading="lazy" decoding="async" data-zoom>` : ''}
       <h3>${esc(c.title)}</h3>
       ${c.issuer ? `<div class="cert-issuer"><i class="fa-solid fa-award"></i> ${esc(c.issuer)}</div>` : ''}
       <div class="cert-foot">
@@ -427,7 +427,7 @@
         <div class="cc-ring"></div>
         <div class="char-avatar">
           ${s.avatar
-            ? `<img src="${esc(s.avatar)}" alt="${esc(s.name)}" decoding="async">`
+            ? `<img src="${esc(s.avatar)}" alt="${esc(s.name)}" width="256" height="256" fetchpriority="high" decoding="async">`
             : `<svg class="cc-pac-svg" viewBox="0 0 120 120" width="116" height="116" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
                 <circle cx="60" cy="60" r="52" stroke="#2121de" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="4 4"/>
                 <path d="M48 60 L72 44 A29 29 0 1 0 72 76 Z" fill="#ffe600"/>
@@ -440,7 +440,7 @@
       </div>
 
       <div class="cc-identity">
-        <h3 class="cc-name">${esc(s.name)}</h3>
+        <h2 class="cc-name">${esc(s.name)}</h2>
         <div class="cc-meta">
           <span class="cc-class">${esc(s.title)}</span>
           ${s.location ? `<span class="cc-loc">${isEgypt ? egFlag : '<i class="fa-solid fa-location-dot"></i>'} ${esc(s.location)}</span>` : ''}
@@ -1377,7 +1377,10 @@
     document.documentElement.lang = LANG;
     document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
     const lb = $('#lang-btn');
-    if (lb) lb.textContent = LANG === 'ar' ? 'EN' : 'AR';
+    if (lb) {
+      lb.textContent = LANG === 'ar' ? 'EN' : 'AR';
+      lb.setAttribute('aria-label', LANG === 'ar' ? 'EN — Switch to English' : 'AR — Switch to Arabic');
+    }
     $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   }
   function updateSfxBtn() {
