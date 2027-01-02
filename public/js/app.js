@@ -1038,6 +1038,7 @@
         <span class="share-label"><i class="fa-solid fa-heart"></i> ${t('react_lbl')}</span>
         <div class="react-btns">
           <button type="button" class="react-btn" data-react="like">👍 <b>0</b></button>
+          <button type="button" class="react-btn" data-react="heart">❤️ <b>0</b></button>
           <button type="button" class="react-btn" data-react="fire">🔥 <b>0</b></button>
           <button type="button" class="react-btn" data-react="ghost">👻 <b>0</b></button>
         </div>

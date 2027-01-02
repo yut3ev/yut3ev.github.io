@@ -104,7 +104,7 @@ export default {
       return json({ ok: true, views }, 200, request, env, { 'Cache-Control': 'public, max-age=60' });
     }
 
-    // ---- Public post reactions (like / fire / ghost, deduped per IP)
+    // ---- Public post reactions (like / heart / fire / ghost, deduped per IP)
     if (pathname === '/api/reactions' && request.method === 'GET') {
       const ip = clientIp(request);
       const rawP = sanitizeStr(url.searchParams.get('path') || '/', 200) || '/';
@@ -113,7 +113,7 @@ export default {
         env.DB.prepare('SELECT kind, COUNT(*) AS n FROM reactions WHERE path = ? GROUP BY kind').bind(path).all(),
         env.DB.prepare('SELECT kind FROM reactions WHERE path = ? AND ip = ?').bind(path, ip).all(),
       ]);
-      const counts = { like: 0, fire: 0, ghost: 0 };
+      const counts = { like: 0, heart: 0, fire: 0, ghost: 0 };
       for (const r of (rows.results || [])) if (r.kind in counts) counts[r.kind] = r.n || 0;
       const mine = (mineRows.results || []).map((r) => r.kind);
       return json({ ok: true, counts, mine }, 200, request, env);
@@ -130,7 +130,7 @@ export default {
       const rawP = sanitizeStr(body.path || '', 200);
       const path = rawP.length > 1 ? rawP.replace(/\/+$/, '') : rawP;
       const kind = sanitizeStr(body.kind || '', 16);
-      if (!/^\/(writeups|projects)\/.+/.test(path) || !['like', 'fire', 'ghost'].includes(kind)) {
+      if (!/^\/(writeups|projects)\/.+/.test(path) || !['like', 'heart', 'fire', 'ghost'].includes(kind)) {
         return json({ ok: false, error: 'Invalid path or reaction' }, 400, request, env);
       }
 
@@ -148,7 +148,7 @@ export default {
         env.DB.prepare('SELECT kind, COUNT(*) AS n FROM reactions WHERE path = ? GROUP BY kind').bind(path).all(),
         env.DB.prepare('SELECT kind FROM reactions WHERE path = ? AND ip = ?').bind(path, ip).all(),
       ]);
-      const counts = { like: 0, fire: 0, ghost: 0 };
+      const counts = { like: 0, heart: 0, fire: 0, ghost: 0 };
       for (const r of (rows.results || [])) if (r.kind in counts) counts[r.kind] = r.n || 0;
       const mine = (mineRows.results || []).map((r) => r.kind);
       return json({ ok: true, active, counts, mine }, 200, request, env);
@@ -268,6 +268,7 @@ export default {
           env.DB.prepare(`
             SELECT path,
                    SUM(CASE WHEN kind = 'like' THEN 1 ELSE 0 END) AS likes,
+                   SUM(CASE WHEN kind = 'heart' THEN 1 ELSE 0 END) AS hearts,
                    SUM(CASE WHEN kind = 'fire' THEN 1 ELSE 0 END) AS fires,
                    SUM(CASE WHEN kind = 'ghost' THEN 1 ELSE 0 END) AS ghosts,
                    COUNT(*) AS total

@@ -1659,15 +1659,16 @@
       <div class="maze-box panel-card">
         <h2><i class="fa-solid fa-heart"></i> TOP WRITEUP REACTIONS</h2>
         <div class="adm-table-wrap"><table class="adm-table">
-          <thead><tr><th>PATH</th><th>👍</th><th>🔥</th><th>👻</th><th>TOTAL</th></tr></thead>
+          <thead><tr><th>PATH</th><th>👍</th><th>❤️</th><th>🔥</th><th>👻</th><th>TOTAL</th></tr></thead>
           <tbody>
             ${(stats.topReactions || []).length ? stats.topReactions.map((rx) => `<tr>
               <td><code>${esc(rx.path)}</code></td>
               <td>${rx.likes || 0}</td>
+              <td>${rx.hearts || 0}</td>
               <td>${rx.fires || 0}</td>
               <td>${rx.ghosts || 0}</td>
               <td><b>${rx.total || 0}</b></td>
-            </tr>`).join('') : '<tr><td colspan="5" style="color:var(--dim)">No reactions yet.</td></tr>'}
+            </tr>`).join('') : '<tr><td colspan="6" style="color:var(--dim)">No reactions yet.</td></tr>'}
           </tbody>
         </table></div>
       </div>
