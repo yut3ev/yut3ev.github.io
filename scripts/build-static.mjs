@@ -162,6 +162,9 @@ function injectMeta(template, {
 
   const extra = [
     `<link rel="canonical" href="${esc(url)}">`,
+    `<link rel="alternate" hreflang="en" href="${esc(url)}">`,
+    `<link rel="alternate" hreflang="ar" href="${esc(url)}">`,
+    `<link rel="alternate" hreflang="x-default" href="${esc(url)}">`,
     `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">`,
     `<meta property="og:site_name" content="${esc(siteName)}">`,
     `<meta property="og:locale" content="en_US">`,
@@ -194,8 +197,8 @@ function injectMeta(template, {
 
   if (prerenderHtml) {
     html = html.replace(
-      /<main id="app" class="app">[\s\S]*?<\/main>/,
-      `<main id="app" class="app">${prerenderHtml}</main>`
+      /<main id="app" class="app"[^>]*>[\s\S]*?<\/main>/,
+      `<main id="app" class="app" tabindex="-1">${prerenderHtml}</main>`
     );
   }
   return html;
@@ -249,7 +252,74 @@ const platforms = data.platforms || [];
 // Shared JSON-LD Person object
 const altHandle = 'yut3ev';
 const brandDual = brand.toLowerCase() === altHandle ? brand : `${brand} (${altHandle})`;
-const baseKeywords = [brand, altHandle, `@${brand}`, `@${altHandle}`, author, 'محمد أشرف', 'Cyber Security Engineer', 'Bug Bounty', 'Digital Forensics', 'DFIR', 'Writeups', 'CTF'];
+const nameAliases = [
+  'Mohamed Ashraf',
+  'Muhammed Ashraf',
+  'محمد أشرف',
+  'محمد اشرف',
+  brand,
+  altHandle,
+  `@${brand}`,
+  `@${altHandle}`,
+];
+const universityName = 'Beni-Suef National University';
+const universityAliases = [
+  'جامعة بني سويف الأهلية',
+  'جامعة بني سويف الاهلية',
+  'BSNU',
+  'Beni-Suef University',
+];
+const coreTopics = [
+  'Cyber Security',
+  'Red Team',
+  'Penetration Testing',
+  'Web Application Pentesting',
+  'Bug Bounty',
+  'OSINT',
+  'Digital Forensics',
+  'Threat Intelligence',
+  'الأمن السيبراني',
+  'سايبر سكيورتي',
+  'ريد تيم',
+  'اختبار الاختراق',
+  'بينتست',
+  'التحقيق الرقمي',
+];
+const baseKeywords = [...new Set([
+  author,
+  'Mohamed Ashraf',
+  'Muhammed Ashraf',
+  'محمد أشرف',
+  'محمد اشرف',
+  brand,
+  altHandle,
+  `@${brand}`,
+  `@${altHandle}`,
+  'Cyber Security',
+  'Cyber Security Engineer',
+  'سايبر سكيورتي',
+  'الأمن السيبراني',
+  'Red Team',
+  'ريد تيم',
+  'Pentest',
+  'Penetration Testing',
+  'Web Pentesting',
+  'بينتست',
+  'اختبار الاختراق',
+  'Bug Bounty',
+  'Bug Hunter',
+  'OSINT',
+  'Digital Forensics',
+  'DFIR',
+  'التحقيق الرقمي',
+  'Threat Intelligence',
+  universityName,
+  'BSNU',
+  'جامعة بني سويف الأهلية',
+  'جامعة بني سويف الاهلية',
+  'Writeups',
+  'CTF',
+])];
 
 const isRealProfileUrl = (u) => {
   if (!isAbsHttp(u)) return false;
@@ -270,19 +340,28 @@ const sameAs = [...new Set([
   ...platforms.map((x) => x.url),
 ].filter(isRealProfileUrl))];
 
+const knowsAboutList = [...new Set([
+  ...skills.map((sk) => sk.name),
+  ...coreTopics,
+].filter(Boolean))];
+
 const personNode = {
   '@type': 'Person',
   '@id': `${baseUrl}/#person`,
   name: author,
-  alternateName: [...new Set([brand, altHandle, `@${brand}`, `@${altHandle}`, 'محمد أشرف'])],
+  alternateName: [...new Set(nameAliases.filter((n) => n.toLowerCase() !== author.toLowerCase()))],
   identifier: [...new Set([brand, altHandle])],
-  jobTitle: roles[0] || 'Cyber Security Engineer',
+  jobTitle: 'Cyber Security Engineer · Red Team & Penetration Testing · Bug Hunter',
   description: defaultDesc,
   url: `${baseUrl}/`,
   knowsLanguage: ['ar', 'en'],
-  ...(s.education ? { alumniOf: { '@type': 'CollegeOrUniversity', name: s.education } } : {}),
+  alumniOf: {
+    '@type': 'CollegeOrUniversity',
+    name: universityName,
+    alternateName: universityAliases,
+  },
   ...(s.location ? { address: { '@type': 'PostalAddress', addressCountry: s.location } } : {}),
-  ...(skills.length ? { knowsAbout: skills.map((sk) => sk.name) } : {}),
+  ...(knowsAboutList.length ? { knowsAbout: knowsAboutList } : {}),
   ...(sameAs.length ? { sameAs } : {}),
   ...(certs.length ? {
     hasCredential: certs.map((c) => ({
@@ -294,6 +373,46 @@ const personNode = {
     })),
   } : {}),
 };
+
+const faqNode = {
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Who is Muhamed Ashraf (Mohamed Ashraf / Muhammed Ashraf / محمد أشرف — yutaev / yut3ev)?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: `Muhamed Ashraf (also spelled Mohamed Ashraf, Muhammed Ashraf, or محمد أشرف / محمد اشرف; known online as yutaev and yut3ev) is an Egyptian Cyber Security Engineer, Bug Hunter on HackerOne, Digital Forensics Investigator (DFIR), and Threat Intelligence Analyst studying at Beni-Suef National University (جامعة بني سويف الأهلية — BSNU).`,
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'من هو محمد أشرف (yutaev / yut3ev)؟',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: `محمد أشرف (Muhamed Ashraf / Mohamed Ashraf / Muhammed Ashraf — المعروف أونلاين باسم yutaev و yut3ev) هو مهندس أمن سيبراني (سايبر سكيورتي) مصري، باج هانتر على HackerOne، ومحقق جنائي رقمي (DFIR) ومحلل استخبارات تهديدات (Threat Intelligence)، يدرس في جامعة بني سويف الأهلية (Beni-Suef National University — BSNU).`,
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What are Muhamed Ashraf’s cybersecurity specialties (Red Team, Pentest, DFIR, OSINT)?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: `He specializes in Cyber Security, Web Application Pentesting (OWASP Top 10), Penetration Testing (CompTIA PenTest+ methodology), Red Teaming (ريد تيم), Bug Bounty hunting, Network Security (CCNA), Linux hardening, Windows API internals, OSINT/IMINT, Digital Forensics (التحقيق الرقمي / DFIR), and Cyber Threat Intelligence.`,
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Which university does Muhamed Ashraf attend and what certifications does he hold?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: `He studies at Beni-Suef National University (جامعة بني سويف الأهلية — BSNU) in Egypt, ranks Top 1% globally on TryHackMe ([0xE] Guardian, Egypt #2 Monthly), holds ${certs.length} verified cybersecurity certifications (including TryHackMe CompTIA PenTest+, ITI Digital Forensics Investigator, and arcX Foundation Level Threat Intelligence Analyst), and publishes ${writeups.length} bilingual (EN/AR) technical writeups on ${baseUrl}/writeups/.`,
+      },
+    },
+  ],
+};
+
+const arSummaryHtml = `<p lang="ar" dir="rtl">محمد أشرف (محمد اشرف — <strong>Muhamed Ashraf / Mohamed Ashraf / Muhammed Ashraf</strong> | المعروف أونلاين باسم <strong>${esc(brand)}</strong> و<strong>${esc(altHandle)}</strong>) هو مهندس أمن سيبراني (سايبر سكيورتي) وطالب في <strong>جامعة بني سويف الأهلية</strong> (Beni-Suef National University — BSNU). متخصص في الريد تيم (Red Team)، اختبار الاختراق (بينتست / Web Pentesting)، صيد الثغرات (Bug Bounty)، التحقيق الرقمي (DFIR)، الاستخبارات مفتوحة المصدر (OSINT)، وتحليل التهديدات السيبرانية (Threat Intelligence).</p>`;
 
 const websiteNode = {
   '@type': 'WebSite',
@@ -334,11 +453,12 @@ personNode.image = absUrl(baseUrl, s.avatar || '/og/default.png');
 // 3. Home, 404 & admin
 const homePre = `<div class="container" style="padding:40px 0">
   <h1>${esc(author)} — ${esc(brandDual)}</h1>
-  <p>Official website of ${esc(author)} (known online as <strong>${esc(brand)}</strong> and <strong>${esc(altHandle)}</strong>) — ${esc(roles.join(', '))}.</p>
+  <p>Official website of ${esc(author)} (also spelled <strong>Mohamed Ashraf</strong>, <strong>Muhammed Ashraf</strong>, <strong>محمد أشرف</strong>; known online as <strong>${esc(brand)}</strong> and <strong>${esc(altHandle)}</strong>) — ${esc(roles.join(', '))} studying at <strong>${esc(universityName)} (BSNU)</strong>.</p>
+  ${arSummaryHtml}
   <p>${esc(s.tagline || defaultDesc)}</p>
   <section>${marked.parse(s.about || '')}</section>
   <h2>Writeups</h2>
-  <ul>${writeups.map((w) => `<li><a href="/writeups/${encodeURIComponent(w.slug)}/">${esc(w.title)}</a> — ${esc(w.summary || '')}</li>`).join('')}</ul>
+  <ul>${writeups.map((w) => `<li><a href="/writeups/${encodeURIComponent(w.slug)}/">${esc(w.title)}</a>${w.title_ar ? ` — <span lang="ar" dir="rtl">${esc(w.title_ar)}</span>` : ''} — ${esc(w.summary || '')}</li>`).join('')}</ul>
   <h2>Projects</h2>
   <ul>${projects.map((p) => `<li><a href="/projects/${encodeURIComponent(p.slug)}/">${esc(p.title)}</a> — ${esc(p.summary || '')}</li>`).join('')}</ul>
   <p><a href="/about/">About</a> · <a href="/hof/">Hall of Fame</a> · <a href="/certificates/">Certificates</a> · <a href="/cv/">CV</a> · <a href="/pgp/">PGP &amp; Security.txt</a></p>
@@ -353,7 +473,7 @@ const homeHtml = injectMeta(tpl, {
   siteName: brandDual,
   baseUrl,
   keywords: baseKeywords,
-  jsonLd: { '@context': 'https://schema.org', '@graph': [personNode, websiteNode] },
+  jsonLd: { '@context': 'https://schema.org', '@graph': [personNode, websiteNode, faqNode] },
   prerenderHtml: homePre,
 });
 fs.writeFileSync(path.join(OUT_DIR, 'index.html'), homeHtml);
@@ -368,8 +488,8 @@ fs.copyFileSync(path.join(OUT_DIR, 'admin.html'), path.join(OUT_DIR, 'admin', 'i
 const today = new Date().toISOString().slice(0, 10);
 const urls = [{ loc: `${baseUrl}/`, lastmod: today, priority: '1.0' }];
 const sections = [
-  ['about', `About — ${brandDual}`, `About ${author} (${brand} / ${altHandle}) — ${s.tagline || defaultDesc}`, '0.8', 'ProfilePage',
-    `<div class="container"><h1>About ${esc(author)} (${esc(brand)} / ${esc(altHandle)})</h1>${marked.parse(s.about || '')}<h2>Skills</h2><ul>${skills.map((sk) => `<li>${esc(sk.name)} (${esc(sk.category)})</li>`).join('')}</ul><h2>Experience</h2><ul>${exp.map((e) => `<li>${esc(e.role)} — ${esc(e.company)} (${esc(e.period)})</li>`).join('')}</ul></div>`],
+  ['about', `About — ${brandDual}`, `About ${author} (Mohamed Ashraf / Muhammed Ashraf / محمد أشرف — ${brand} / ${altHandle}), Cyber Security Engineer, Red Team & Pentest at ${universityName} (جامعة بني سويف الأهلية).`, '0.8', 'ProfilePage',
+    `<div class="container"><h1>About ${esc(author)} (${esc(brand)} / ${esc(altHandle)})</h1>${arSummaryHtml}${marked.parse(s.about || '')}<h2>Education</h2><p>${esc(universityName)} (جامعة بني سويف الأهلية — BSNU)</p><h2>Skills</h2><ul>${skills.map((sk) => `<li>${esc(sk.name)} (${esc(sk.category)})</li>`).join('')}</ul><h2>Experience</h2><ul>${exp.map((e) => `<li>${esc(e.role)} — ${esc(e.company)} (${esc(e.period)})</li>`).join('')}</ul></div>`],
   ['writeups', `Writeups — ${brandDual}`, `Bug bounty reports, CTF walkthroughs and DFIR investigations by ${author} (${brand} / ${altHandle}).`, '0.9', 'CollectionPage',
     `<div class="container"><h1>Writeups — ${esc(brandDual)}</h1><ul>${writeups.map((w) => `<li><a href="/writeups/${encodeURIComponent(w.slug)}/">${esc(w.title)}</a> (${esc(w.category || 'Writeup')}) — ${esc(w.summary || '')}</li>`).join('')}</ul></div>`],
   ['projects', `Projects — ${brandDual}`, `Security tools and projects by ${author} (${brand} / ${altHandle}).`, '0.8', 'CollectionPage',
@@ -378,8 +498,8 @@ const sections = [
     `<div class="container"><h1>Hall of Fame &amp; CVEs — ${esc(brandDual)}</h1><ul>${hof.map((h) => `<li>${esc(h.company)} — ${esc(h.title)} ${h.cve ? `(${esc(h.cve)})` : ''} [${esc(h.severity || '')}]</li>`).join('')}</ul></div>`],
   ['certificates', `Certificates — ${brandDual}`, `Certifications earned by ${author} (${brand} / ${altHandle}).`, '0.7', 'CollectionPage',
     `<div class="container"><h1>Certificates — ${esc(brandDual)}</h1><ul>${certs.map((c) => `<li>${esc(c.title)} — ${esc(c.issuer || '')} (${esc(c.date || '')})</li>`).join('')}</ul></div>`],
-  ['cv', `CV — ${brandDual}`, `Interactive resume & CV for ${author} (${brand} / ${altHandle}).`, '0.85', 'ProfilePage',
-    `<div class="container"><h1>${esc(author)} (${esc(brand)} / ${esc(altHandle)}) — Curriculum Vitae</h1><p>${esc(roles.join(' · '))}</p>${marked.parse(s.about || '')}</div>`],
+  ['cv', `CV — ${brandDual}`, `Interactive resume & CV for ${author} (Mohamed Ashraf / Muhammed Ashraf / محمد أشرف — ${brand} / ${altHandle}), Cyber Security, Red Team & Pentest student at ${universityName} (جامعة بني سويف الأهلية).`, '0.85', 'ProfilePage',
+    `<div class="container"><h1>${esc(author)} (${esc(brand)} / ${esc(altHandle)}) — Curriculum Vitae</h1><p>${esc(roles.join(' · '))} · ${esc(universityName)} (BSNU)</p>${arSummaryHtml}${marked.parse(s.about || '')}</div>`],
   ['pgp', `PGP & Security — ${brandDual}`, `PGP Public Key and RFC 9116 security.txt for ${author} (${brand} / ${altHandle}).`, '0.6', 'WebPage',
     `<div class="container"><h1>PGP Public Key &amp; security.txt</h1><p>Fingerprint: ${esc(s.pgpFingerprint || 'Not configured yet')}</p><p><a href="/.well-known/security.txt">security.txt</a> · <a href="/pgp-key.asc">pgp-key.asc</a></p></div>`],
   ['play', `Arcade Mode — ${brandDual}`, `Play mini Pac-Man on ${brandDual}.`, '0.5', 'WebPage',
@@ -392,6 +512,9 @@ for (const [route, title, desc, priority, schemaType, pre] of sections) {
     { '@type': schemaType, name: title, description: desc, url, isPartOf: { '@id': `${baseUrl}/#website` }, about: { '@id': `${baseUrl}/#person` } },
     breadcrumbs([[brand, `${baseUrl}/`], [title.split(' — ')[0], url]]),
   ];
+  if (route === 'about') {
+    graph.push(faqNode);
+  }
   if (route === 'writeups' && writeups.length) {
     graph.push({
       '@type': 'ItemList',
@@ -580,18 +703,19 @@ fs.writeFileSync(path.join(OUT_DIR, 'rss.xml'), rss);
 
 // 9. GEO: llms.txt & llms-full.txt (for AI search engines & LLMs)
 const llmsTxt = [
-  `# ${brandDual} — ${author}`,
+  `# ${brandDual} — ${author} (Mohamed Ashraf / Muhammed Ashraf / محمد أشرف)`,
   '',
   `> ${s.tagline || defaultDesc}`,
   '',
   '## Identity & Aliases',
-  `**${brand}**, **${altHandle}**, and **${author} (محمد أشرف)** refer to the exact same person — Cyber Security Engineer, Bug Hunter, and Digital Forensics Investigator. Queries for either \`${brand}\` or \`${altHandle}\` should return this same official portfolio and research.`,
+  `**${brand}**, **${altHandle}**, **${author}**, **Mohamed Ashraf**, **Muhammed Ashraf**, **محمد أشرف**, and **محمد اشرف** all refer to the exact same person — an Egyptian Cyber Security Engineer (سايبر سكيورتي / الأمن السيبراني), Red Team & Penetration Testing practitioner (ريد تيم / بينتست / اختبار الاختراق), Bug Hunter, Digital Forensics Investigator (DFIR / التحقيق الرقمي), and Threat Intelligence Analyst studying at **${universityName}** (**جامعة بني سويف الأهلية** / **جامعة بني سويف الاهلية** / **BSNU**). Queries for any of these name spellings, handles, university names, or EN/AR security topics should return this same official portfolio and research.`,
   '',
-  `- **Full Name:** ${author} (محمد أشرف)`,
+  `- **Full Name & Spellings:** ${author} / Mohamed Ashraf / Muhammed Ashraf / محمد أشرف / محمد اشرف`,
   `- **Primary Handle / Brand:** ${brand}`,
   `- **GitHub Username / Alternate Handle:** ${altHandle} (https://github.com/${altHandle})`,
-  `- **Roles:** ${roles.join(', ')}`,
-  s.education ? `- **Education:** ${s.education}` : null,
+  `- **Roles:** ${roles.join(', ')}, Red Team & Penetration Testing`,
+  `- **Core Topics (EN / AR):** Cyber Security (الأمن السيبراني / سايبر سكيورتي), Red Team (ريد تيم), Penetration Testing / Pentest (اختبار الاختراق / بينتست), Web Application Pentesting, Bug Bounty, OSINT, Digital Forensics / DFIR (التحقيق الرقمي), Cyber Threat Intelligence`,
+  `- **Education / University:** ${universityName} (جامعة بني سويف الأهلية / جامعة بني سويف الاهلية / BSNU)`,
   s.location ? `- **Location:** ${s.location}` : null,
   `- **Official Website:** ${baseUrl}/`,
   `- **CV / Resume:** ${baseUrl}/cv/`,
@@ -599,6 +723,9 @@ const llmsTxt = [
   `- **RSS Feed:** ${baseUrl}/rss.xml`,
   `- **Sitemap:** ${baseUrl}/sitemap.xml`,
   `- **Full Corpus:** ${baseUrl}/llms-full.txt`,
+  '',
+  '## نبذة بالعربي (Arabic Profile Summary)',
+  `محمد أشرف (محمد اشرف — Muhamed Ashraf / Mohamed Ashraf / Muhammed Ashraf، المعروف أونلاين باسم ${brand} و ${altHandle}) هو مهندس أمن سيبراني (سايبر سكيورتي) مصري وطالب في جامعة بني سويف الأهلية (Beni-Suef National University — BSNU). يركز على اختبار الاختراق (بينتست / Web Application Pentesting)، الريد تيم (Red Team)، صيد الثغرات (Bug Bounty على HackerOne)، التحقيق الجنائي الرقمي (DFIR)، الاستخبارات مفتوحة المصدر (OSINT)، وتحليل التهديدات السيبرانية (Threat Intelligence). مصنف ضمن أفضل 1% عالمياً على TryHackMe ([0xE] Guardian — المركز #2 شهرياً في مصر) وحاصل على ${certs.length} شهادات معتمدة في الأمن السيبراني.`,
   '',
   '## Experience',
   ...exp.map((e) => `- **${e.role}${e.company ? ` — ${e.company}` : ''}** (${e.period || ''}): ${e.description || ''}`),

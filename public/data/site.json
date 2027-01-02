@@ -9,14 +9,14 @@
       "Threat Intelligence Analyst"
     ],
     "tagline": "I hunt bugs, chase threats and investigate digital crime scenes — one dot at a time.",
-    "about": "Cyber Security Engineer, Bug Hunter on HackerOne, Digital Forensics Investigator, and Foundation Level Threat Intelligence Analyst, studying at Beni-Suef University — ranked Top 1% globally on TryHackMe (0xE Guardian, Egypt #2 Monthly) with 7 verified certifications.\n\n- **Networking & Systems:** CCNA fundamentals (TCP/IP, OSI, Routing & Switching), Network Security, Linux administration & hardening, Windows Internals/API, and Host-Server configuration auditing.\n- **Offensive Security:** Web Application Pentesting (OWASP Top 10), CompTIA PenTest+ methodology, Red Teaming, Bug Bounty hunting, and practical pentesting tools (Burp Suite, Nmap, Wireshark, Metasploit, ffuf, SQLmap).\n- **Forensics & Intelligence:** Digital Forensics (DFIR), OSINT / IMINT investigations, Cyber Threat Intelligence (MITRE ATT&CK, Pyramid of Pain), and browser DevTools privacy auditing.",
+    "about": "Cyber Security Engineer, Bug Hunter on HackerOne, Digital Forensics Investigator, and Foundation Level Threat Intelligence Analyst, studying at Beni-Suef National University (BSNU) — ranked Top 1% globally on TryHackMe (0xE Guardian, Egypt #2 Monthly) with 7 verified certifications.\n\n- **Networking & Systems:** CCNA fundamentals (TCP/IP, OSI, Routing & Switching), Network Security, Linux administration & hardening, Windows Internals/API, and Host-Server configuration auditing.\n- **Offensive Security:** Web Application Pentesting (OWASP Top 10), CompTIA PenTest+ methodology, Red Teaming, Bug Bounty hunting, and practical pentesting tools (Burp Suite, Nmap, Wireshark, Metasploit, ffuf, SQLmap).\n- **Forensics & Intelligence:** Digital Forensics (DFIR), OSINT / IMINT investigations, Cyber Threat Intelligence (MITRE ATT&CK, Pyramid of Pain), and browser DevTools privacy auditing.",
     "avatar": "/uploads/avatar.jpg",
     "location": "Egypt",
     "email": "you@example.com",
     "resume": "",
     "available": true,
     "availableText": "Open for security assessments & bug bounty collaborations",
-    "seoDescription": "yutaev (yut3ev) — Muhamed Ashraf, Cyber Security Engineer, Bug Hunter & Digital Forensics Investigator. Writeups, projects, Hall of Fame and certificates.",
+    "seoDescription": "Muhamed Ashraf (Mohamed Ashraf / Muhammed Ashraf — محمد أشرف | yutaev / yut3ev) — Cyber Security Engineer, Red Team & Penetration Testing (Pentest), Bug Hunter & Digital Forensics Investigator at Beni-Suef National University (جامعة بني سويف الأهلية).",
     "footerText": "Hack the planet — responsibly.",
     "siteName": "yutaev",
     "siteUrl": "https://yut3ev.github.io",
@@ -29,7 +29,7 @@
     "pgpFingerprint": "",
     "pgpPublicKey": "",
     "securityExpires": "2027-12-30T23:59:59.000Z",
-    "education": "Beni-Suef University"
+    "education": "Beni-Suef National University (BSNU)"
   },
   "socials": [
     {
