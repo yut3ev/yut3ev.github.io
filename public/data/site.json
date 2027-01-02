@@ -406,7 +406,7 @@
         "threat-intel",
         "mitre-attack"
       ],
-      "cover": "/uploads/writeups/thm-red-team-threat-intel/cover-v2.webp",
+      "cover": "/uploads/writeups/thm-red-team-threat-intel/cover-v3.webp",
       "date": "2026-12-30",
       "series": "Threat Intelligence",
       "seriesOrder": 2,
@@ -432,7 +432,7 @@
         "malware-analysis",
         "red-team"
       ],
-      "cover": "/uploads/writeups/thm-intro-to-windows-api/cover-v2.webp",
+      "cover": "/uploads/writeups/thm-intro-to-windows-api/cover-v3.webp",
       "date": "2026-12-30",
       "series": "",
       "seriesOrder": 0,
