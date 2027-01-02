@@ -706,7 +706,7 @@
           <div class="cv-id">
             <h1>${esc(s.name || 'Muhamed Ashraf')}</h1>
             <p class="cv-roles">${esc(roles.join(' · '))}</p>
-            <div class="cv-contact">
+            <div class="cv-contact" dir="ltr">
               ${s.location ? `<span><i class="fa-solid fa-location-dot"></i> ${esc(s.location)}</span>` : ''}
               ${hasRealEmail ? `<a href="mailto:${esc(s.email)}"><i class="fa-solid fa-envelope"></i> ${esc(s.email)}</a>` : ''}
               <a href="${safeUrl(siteUrl)}" target="_blank" rel="noopener"><i class="fa-solid fa-globe"></i> ${esc(siteUrl.replace(/^https?:\/\//, ''))}</a>
@@ -717,12 +717,12 @@
 
         ${summaryHtml ? `<section class="cv-sec" data-sec="summary">
           <h2 class="cv-sec-head">${t('cv_summary')}</h2>
-          <div class="cv-summary ${summaryRtl ? 'rtl' : ''}" ${summaryRtl ? 'dir="rtl"' : ''}>${summaryHtml}</div>
+          <div class="cv-summary ${summaryRtl ? 'rtl' : ''}" dir="${summaryRtl ? 'rtl' : 'ltr'}">${summaryHtml}</div>
         </section>` : ''}
 
         ${exp.length ? `<section class="cv-sec" data-sec="exp">
           <h2 class="cv-sec-head">${t('cv_exp')}</h2>
-          ${exp.map((e) => `<div class="cv-item">
+          ${exp.map((e) => `<div class="cv-item" dir="ltr">
             <div class="cv-item-top">
               <b>${esc(e.role)}${e.company ? ` — <span>${e.url ? `<a href="${safeUrl(e.url)}" target="_blank" rel="noopener">${esc(e.company)}</a>` : esc(e.company)}</span>` : ''}</b>
               <em class="cv-date">${esc(e.period)}</em>
@@ -733,7 +733,7 @@
 
         ${s.education ? `<section class="cv-sec" data-sec="edu">
           <h2 class="cv-sec-head">${t('cv_edu')}</h2>
-          <div class="cv-item">
+          <div class="cv-item" dir="ltr">
             <div class="cv-item-top">
               <b>${esc(s.education)}</b>
             </div>
@@ -742,7 +742,7 @@
 
         ${Object.keys(skillGroups).length ? `<section class="cv-sec" data-sec="skills">
           <h2 class="cv-sec-head">${t('cv_skills')}</h2>
-          <div class="cv-skills-cols">
+          <div class="cv-skills-cols" dir="ltr">
             ${Object.entries(skillGroups).map(([cat, list]) => `<div class="cv-skill-cat">
               <h3>${esc(cat)}</h3>
               <div class="cv-skill-pills">
@@ -777,7 +777,7 @@
 
         ${certs.length ? `<section class="cv-sec" data-sec="certs">
           <h2 class="cv-sec-head">${t('cv_certs')}</h2>
-          <div class="cv-cert-grid">
+          <div class="cv-cert-grid" dir="ltr">
             ${certs.map((c) => `<div class="cv-item cv-cert-item">
               <b>${esc(c.title)}</b>
               <div class="cv-cert-sub">${esc(c.issuer || '')}${c.date ? ` · ${fmtDate(c.date)}` : ''}${c.credentialId ? ` · ID: ${esc(c.credentialId)}` : ''}</div>
