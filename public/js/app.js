@@ -1558,6 +1558,22 @@
     render();
   });
   $('#ach-btn').addEventListener('click', () => window.PacAch?.openModal());
+  const bttBtn = $('#btt-btn');
+  if (bttBtn) {
+    let bttRaf = 0;
+    const syncBtt = () => {
+      bttRaf = 0;
+      bttBtn.classList.toggle('show', window.scrollY > 360);
+    };
+    window.addEventListener('scroll', () => {
+      if (!bttRaf) bttRaf = requestAnimationFrame(syncBtt);
+    }, { passive: true });
+    bttBtn.addEventListener('click', () => {
+      window.PacSfx?.click();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    syncBtt();
+  }
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       $('#lightbox').hidden = true;

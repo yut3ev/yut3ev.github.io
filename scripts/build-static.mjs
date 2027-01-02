@@ -251,11 +251,24 @@ const altHandle = 'yut3ev';
 const brandDual = brand.toLowerCase() === altHandle ? brand : `${brand} (${altHandle})`;
 const baseKeywords = [brand, altHandle, `@${brand}`, `@${altHandle}`, author, 'محمد أشرف', 'Cyber Security Engineer', 'Bug Bounty', 'Digital Forensics', 'DFIR', 'Writeups', 'CTF'];
 
+const isRealProfileUrl = (u) => {
+  if (!isAbsHttp(u)) return false;
+  try {
+    const parsed = new URL(String(u).trim());
+    const cleanPath = parsed.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+    if (!cleanPath) return false;
+    if (cleanPath === 'in') return false;
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 const sameAs = [...new Set([
   'https://github.com/yut3ev',
   ...socials.map((x) => x.url),
   ...platforms.map((x) => x.url),
-].filter(isAbsHttp))];
+].filter(isRealProfileUrl))];
 
 const personNode = {
   '@type': 'Person',
@@ -266,6 +279,8 @@ const personNode = {
   jobTitle: roles[0] || 'Cyber Security Engineer',
   description: defaultDesc,
   url: `${baseUrl}/`,
+  knowsLanguage: ['ar', 'en'],
+  ...(s.education ? { alumniOf: { '@type': 'CollegeOrUniversity', name: s.education } } : {}),
   ...(s.location ? { address: { '@type': 'PostalAddress', addressCountry: s.location } } : {}),
   ...(skills.length ? { knowsAbout: skills.map((sk) => sk.name) } : {}),
   ...(sameAs.length ? { sameAs } : {}),
@@ -273,6 +288,7 @@ const personNode = {
     hasCredential: certs.map((c) => ({
       '@type': 'EducationalOccupationalCredential',
       name: c.title,
+      ...(c.credentialId ? { identifier: c.credentialId } : {}),
       ...(c.issuer ? { recognizedBy: { '@type': 'Organization', name: c.issuer } } : {}),
       ...(c.url && isAbsHttp(c.url) ? { url: c.url } : {}),
     })),
@@ -372,12 +388,39 @@ const sections = [
 
 for (const [route, title, desc, priority, schemaType, pre] of sections) {
   const url = `${baseUrl}/${route}/`;
+  const graph = [
+    { '@type': schemaType, name: title, description: desc, url, isPartOf: { '@id': `${baseUrl}/#website` }, about: { '@id': `${baseUrl}/#person` } },
+    breadcrumbs([[brand, `${baseUrl}/`], [title.split(' — ')[0], url]]),
+  ];
+  if (route === 'writeups' && writeups.length) {
+    graph.push({
+      '@type': 'ItemList',
+      name: `${brandDual} Writeups`,
+      numberOfItems: writeups.length,
+      itemListElement: writeups.map((w, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        url: `${baseUrl}/writeups/${encodeURIComponent(w.slug)}/`,
+        name: w.title,
+      })),
+    });
+  }
+  if (route === 'certificates' && certs.length) {
+    graph.push({
+      '@type': 'ItemList',
+      name: `${brandDual} Certificates`,
+      numberOfItems: certs.length,
+      itemListElement: certs.map((c, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: `${c.title}${c.issuer ? ` — ${c.issuer}` : ''}`,
+        ...(c.url && isAbsHttp(c.url) ? { url: c.url } : {}),
+      })),
+    });
+  }
   const ld = {
     '@context': 'https://schema.org',
-    '@graph': [
-      { '@type': schemaType, name: title, description: desc, url, isPartOf: { '@id': `${baseUrl}/#website` }, about: { '@id': `${baseUrl}/#person` } },
-      breadcrumbs([[brand, `${baseUrl}/`], [title.split(' — ')[0], url]]),
-    ],
+    '@graph': graph,
   };
   writePage(route, injectMeta(tpl, {
     title, desc, url, image: defaultImg, author, siteName: brandDual, baseUrl, keywords: [...baseKeywords, route], jsonLd: ld, prerenderHtml: pre,
@@ -411,21 +454,23 @@ for (const w of writeups) {
       {
         '@type': 'TechArticle',
         headline: w.title,
+        ...(w.title_ar ? { alternativeHeadline: w.title_ar } : {}),
         description: w.summary || defaultDesc,
         url,
         mainEntityOfPage: url,
         image: [img],
+        inLanguage: w.content_ar ? ['en', 'ar'] : 'en',
         ...(isoDate ? { datePublished: isoDate, dateModified: isoDate } : {}),
         ...(w.category ? { articleSection: w.category } : {}),
         ...((w.tags || []).length ? { keywords: w.tags.join(', ') } : {}),
         wordCount: wordCount(w.content),
-        author: { '@type': 'Person', name: author, url: `${baseUrl}/` },
-        publisher: { '@type': 'Person', name: author, url: `${baseUrl}/` },
+        author: { '@id': `${baseUrl}/#person` },
+        publisher: { '@id': `${baseUrl}/#person` },
       },
       breadcrumbs([[brand, `${baseUrl}/`], ['Writeups', `${baseUrl}/writeups/`], [w.title, url]]),
     ],
   };
-  const pre = `<article class="container"><h1>${esc(w.title)}</h1><p>${esc(w.summary || '')}</p><p>${esc(w.category || '')} · ${esc(w.date || '')}</p><div class="prose">${bodyHtml}</div></article>`;
+  const pre = `<article class="container"><h1>${esc(w.title)}</h1><p>${esc(w.summary || '')}</p>${w.title_ar ? `<p lang="ar" dir="rtl">${esc(w.title_ar)}${w.summary_ar ? ` — ${esc(w.summary_ar)}` : ''}</p>` : ''}<p>${esc(w.category || '')} · ${esc(w.date || '')}</p><div class="prose">${bodyHtml}</div></article>`;
   writePage(path.join('writeups', w.slug), injectMeta(tpl, {
     title: `${w.title} — ${brand}`,
     desc: w.summary || defaultDesc,
@@ -546,6 +591,7 @@ const llmsTxt = [
   `- **Primary Handle / Brand:** ${brand}`,
   `- **GitHub Username / Alternate Handle:** ${altHandle} (https://github.com/${altHandle})`,
   `- **Roles:** ${roles.join(', ')}`,
+  s.education ? `- **Education:** ${s.education}` : null,
   s.location ? `- **Location:** ${s.location}` : null,
   `- **Official Website:** ${baseUrl}/`,
   `- **CV / Resume:** ${baseUrl}/cv/`,
@@ -554,26 +600,29 @@ const llmsTxt = [
   `- **Sitemap:** ${baseUrl}/sitemap.xml`,
   `- **Full Corpus:** ${baseUrl}/llms-full.txt`,
   '',
+  '## Experience',
+  ...exp.map((e) => `- **${e.role}${e.company ? ` — ${e.company}` : ''}** (${e.period || ''}): ${e.description || ''}`),
+  '',
   '## Writeups',
-  ...writeups.map((w) => `- [${w.title}](${baseUrl}/writeups/${encodeURIComponent(w.slug)}/): ${w.summary || ''} (${w.category || 'Writeup'}${w.date ? `, ${w.date}` : ''})`),
+  ...writeups.map((w) => `- [${w.title}](${baseUrl}/writeups/${encodeURIComponent(w.slug)}/)${w.title_ar ? ` | AR: ${w.title_ar}` : ''}: ${w.summary || ''} (${w.category || 'Writeup'}${w.date ? `, ${w.date}` : ''})`),
   '',
   '## Projects',
-  ...projects.map((p) => `- [${p.title}](${baseUrl}/projects/${encodeURIComponent(p.slug)}/): ${p.summary || ''}${p.github ? ` — ${p.github}` : ''}`),
+  ...projects.map((p) => `- [${p.title}](${baseUrl}/projects/${encodeURIComponent(p.slug)}/): ${p.summary || ''}${p.github && isRealProfileUrl(p.github) ? ` — ${p.github}` : ''}`),
   '',
   '## Hall of Fame & CVEs',
   ...hof.map((h) => `- ${h.company}: ${h.title}${h.cve ? ` (${h.cve})` : ''}${h.severity ? ` [${h.severity}]` : ''}${h.bounty ? ` — ${h.bounty}` : ''}`),
   '',
   '## Certificates',
-  ...certs.map((c) => `- ${c.title} — ${c.issuer || ''}${c.date ? ` (${c.date})` : ''}`),
+  ...certs.map((c) => `- ${c.title} — ${c.issuer || ''}${c.date ? ` (${c.date})` : ''}${c.credentialId ? ` [ID: ${c.credentialId}]` : ''}${c.url && isAbsHttp(c.url) ? ` — ${c.url}` : ''}`),
   '',
   '## Skills',
   ...skills.map((sk) => `- ${sk.name} (${sk.category || 'Skill'})`),
   '',
   '## Security Platforms',
-  ...platforms.map((pl) => `- [${pl.name}](${pl.url}): ${pl.handle || ''} ${pl.rank ? `(${pl.rank})` : ''}`),
+  ...platforms.filter((pl) => isRealProfileUrl(pl.url)).map((pl) => `- [${pl.name}](${pl.url}): ${pl.handle || ''}${pl.rank ? ` (${pl.rank})` : ''}${pl.stats ? ` — ${pl.stats}` : ''}`),
   '',
   '## Social Profiles',
-  ...socials.map((so) => `- [${so.platform}](${so.url})`),
+  ...socials.filter((so) => isRealProfileUrl(so.url)).map((so) => `- [${so.platform}](${so.url})`),
 ].filter((l) => l !== null).join('\n') + '\n';
 fs.writeFileSync(path.join(OUT_DIR, 'llms.txt'), llmsTxt);
 
@@ -594,12 +643,14 @@ const llmsFull = [
   '',
   ...writeups.map((w) => [
     `## ${w.title}`,
+    w.title_ar ? `- Arabic Title: ${w.title_ar}` : null,
     `- URL: ${baseUrl}/writeups/${encodeURIComponent(w.slug)}/`,
     `- Category: ${w.category || 'Writeup'} | Date: ${w.date || 'N/A'} | Tags: ${(w.tags || []).join(', ')}`,
     '',
     w.content || '',
+    w.summary_ar ? `\n### Arabic Summary\n${w.summary_ar}\n` : '',
     '',
-  ].join('\n')),
+  ].filter((l) => l !== null).join('\n')),
   '---',
   '',
   '# Full Projects',
