@@ -1255,6 +1255,7 @@ body.focus-mode { background-image: none; background: #050510; }
 .react-btn.on b { color: var(--pac); }
 
 .plat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.plat-grid:has(> :only-child) { grid-template-columns: minmax(0, 560px); justify-content: center; }
 .plat-card {
   position: relative;
   overflow: hidden;

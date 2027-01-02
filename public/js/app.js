@@ -524,10 +524,10 @@
       ${latest.length ? `<div class="grid">${latest.map(writeupCard).join('')}</div>` : emptyMsg(t('no_writeups'))}
     </section>
 
-    <section class="section container">
+    ${featured.length ? `<section class="section container">
       ${secHead(t('projects'), COLORS.pinky, '/projects')}
-      ${featured.length ? `<div class="grid">${featured.map(projectCard).join('')}</div>` : emptyMsg(t('no_projects'))}
-    </section>
+      <div class="grid">${featured.map(projectCard).join('')}</div>
+    </section>` : ''}
 
     ${hof.length ? `<section class="section container">
       ${secHead(t('hof_title'), COLORS.clyde, '/hof')}

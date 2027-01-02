@@ -12,7 +12,7 @@
     "about": "Cyber Security Engineer, Bug Hunter on HackerOne, Digital Forensics Investigator, and Foundation Level Threat Intelligence Analyst, studying at Beni-Suef National University (BSNU) — ranked Top 1% globally on TryHackMe (0xE Guardian, Egypt #2 Monthly) with 7 verified certifications.\n\n- **Networking & Systems:** CCNA fundamentals (TCP/IP, OSI, Routing & Switching), Network Security, Linux administration & hardening, Windows Internals/API, and Host-Server configuration auditing.\n- **Offensive Security:** Web Application Pentesting (OWASP Top 10), CompTIA PenTest+ methodology, Red Teaming, Bug Bounty hunting, and practical pentesting tools (Burp Suite, Nmap, Wireshark, Metasploit, ffuf, SQLmap).\n- **Forensics & Intelligence:** Digital Forensics (DFIR), OSINT / IMINT investigations, Cyber Threat Intelligence (MITRE ATT&CK, Pyramid of Pain), and browser DevTools privacy auditing.",
     "avatar": "/uploads/avatar.jpg",
     "location": "Egypt",
-    "email": "you@example.com",
+    "email": "moashrafsy@gmail.com",
     "resume": "",
     "available": true,
     "availableText": "Open for security assessments & bug bounty collaborations",
@@ -26,8 +26,8 @@
     "giscusCategory": "General",
     "giscusCategoryId": "DIC_kwDOWoGy784DOxxr",
     "telemetryUrl": "https://yutaev-telemetry.yutaev.workers.dev",
-    "pgpFingerprint": "",
-    "pgpPublicKey": "",
+    "pgpFingerprint": "D690 59E4 CADE EEC5 AC46 CC6C BC44 87C4 893D 4913",
+    "pgpPublicKey": "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmDMEazkDthYJKwYBBAHaRw8BAQdAlO2ySFD+hjK4Ucm0JlWxhnkJVBbfw0oCoYoS\nUEQ6NSW0Lk11aGFtZWQgQXNocmFmICh5dXRhZXYpIDxtb2FzaHJhZnN5QGdtYWls\nLmNvbT6IlgQTFgoAPhYhBNaQWeTK3u7FrEbMbLxEh8SJPUkTBQJrOQO2AhsjBQkD\nwmcABQsJCAcCBhUKCQgLAgQWAgMBAh4BAheAAAoJELxEh8SJPUkTHsUA/0kjzYHL\nu5Ky4cSb5Twew0/4wOaCapgeClhsdWN7NeXCAQCKtFZkM6kjX7dr9pcsOxRYF6VF\ngjOxUGBwNSR4xnzNDbg4BGs5A7YSCisGAQQBl1UBBQEBB0C+iph+9apCBnzmchB+\nR9cvcfNCbitq/bRzhApeyZaOVAMBCAeIfgQYFgoAJhYhBNaQWeTK3u7FrEbMbLxE\nh8SJPUkTBQJrOQO2AhsMBQkDwmcAAAoJELxEh8SJPUkTIgsA/3GhBFEgdUOb6TzB\nWaBM+YyJ5Er61SB7eXDnFWyaPH9OAQDPndUdssX7v/uAgbBbL2SQUguc5Hd9qWN6\nQfoDzUwADg==\n=oHqJ\n-----END PGP PUBLIC KEY BLOCK-----",
     "securityExpires": "2027-12-30T23:59:59.000Z",
     "education": "Beni-Suef National University (BSNU)"
   },
@@ -43,18 +43,6 @@
       "platform": "LinkedIn",
       "url": "https://www.linkedin.com/in/muhammed-ashraff",
       "icon": "fa-brands fa-linkedin-in"
-    },
-    {
-      "id": "3d78c08a-eb04-435a-aa4a-5375e81923fc",
-      "platform": "X / Twitter",
-      "url": "https://x.com/",
-      "icon": "fa-brands fa-x-twitter"
-    },
-    {
-      "id": "94cfdf79-b0d5-41d0-b14e-4cfafcccb750",
-      "platform": "HackerOne",
-      "url": "https://hackerone.com/",
-      "icon": "fa-solid fa-bug"
     },
     {
       "id": "bbe9f7df-43e1-4683-ac49-0ea8101380e0",
@@ -241,44 +229,7 @@
       "description": "Publishing practical bilingual (EN/AR) security writeups and technical analyses covering OSINT/IMINT investigations, Digital Forensics (DFIR), Threat Intelligence frameworks (MITRE ATT&CK, Pyramid of Pain, Diamond Model), Windows API internals, host hardening, and browser DevTools client-side privacy audits."
     }
   ],
-  "projects": [
-    {
-      "id": "8b17de82-996a-4170-802d-1214b921f47c",
-      "title": "Recon Automation Toolkit",
-      "slug": "recon-automation-toolkit",
-      "summary": "Example project — a pipeline that chains subdomain enumeration, probing and screenshotting. Edit or delete it from the admin panel.",
-      "content": "## Overview\n\nThis is an **example project**. Replace it with your own from the admin panel.\n\n## Features\n\n- Subdomain enumeration (passive + brute force)\n- Live host probing\n- Screenshots & tech fingerprinting\n\n```bash\nsubfinder -d target.com -silent | httpx -silent -title -tech-detect\n```",
-      "tags": [
-        "python",
-        "recon",
-        "automation"
-      ],
-      "image": "",
-      "github": "https://github.com/",
-      "demo": "",
-      "date": "2026-01-01",
-      "featured": true,
-      "published": true
-    },
-    {
-      "id": "19984bf5-ac4d-4f31-8648-3803c85e1599",
-      "title": "DFIR Triage Scripts",
-      "slug": "dfir-triage-scripts",
-      "summary": "Example project — collection scripts for fast evidence acquisition on Windows & Linux hosts.",
-      "content": "## Overview\n\nAnother **example project**. Describe the problem, your approach and the results.",
-      "tags": [
-        "dfir",
-        "powershell",
-        "forensics"
-      ],
-      "image": "",
-      "github": "https://github.com/",
-      "demo": "",
-      "date": "2025-10-01",
-      "featured": true,
-      "published": true
-    }
-  ],
+  "projects": [],
   "writeups": [
     {
       "id": "7b7bd641-adad-4a2f-a745-8448daad10ea",
@@ -297,8 +248,8 @@
       ],
       "cover": "/uploads/writeups/thm-sakura-room/cover-v2.webp",
       "date": "2027-01-01",
-      "series": "",
-      "seriesOrder": 0,
+      "series": "TryHackMe OSINT Path",
+      "seriesOrder": 3,
       "featured": true,
       "published": true,
       "mediumUrl": "https://yutaev.medium.com/chasing-a-cybercriminal-across-github-crypto-wallets-flight-paths-tryhackme-sakura-room-e0411160abcc",
@@ -324,8 +275,8 @@
       ],
       "cover": "/uploads/writeups/thm-ohsint/cover-v2.webp",
       "date": "2027-01-01",
-      "series": "",
-      "seriesOrder": 0,
+      "series": "TryHackMe OSINT Path",
+      "seriesOrder": 1,
       "featured": true,
       "published": true,
       "mediumUrl": "https://yutaev.medium.com/from-one-innocent-wallpaper-to-someones-home-wi-fi-password-tryhackme-ohsint-f328af99f637",
@@ -350,8 +301,8 @@
       ],
       "cover": "/uploads/writeups/thm-searchlight-imint/cover.webp",
       "date": "2026-12-31",
-      "series": "",
-      "seriesOrder": 0,
+      "series": "TryHackMe OSINT Path",
+      "seriesOrder": 2,
       "featured": true,
       "published": true,
       "mediumUrl": "https://yutaev.medium.com/geolocating-streets-airports-hotels-from-raw-photos-tryhackme-searchlight-imint-2d7a20c2d6ae",
@@ -377,8 +328,8 @@
       ],
       "cover": "/uploads/writeups/thm-pyramid-of-pain/cover.webp",
       "date": "2026-12-30",
-      "series": "",
-      "seriesOrder": 0,
+      "series": "Threat Intelligence",
+      "seriesOrder": 1,
       "featured": false,
       "published": true,
       "mediumUrl": "https://yutaev.medium.com/why-blocking-malware-hashes-barely-slows-attackers-down-tryhackme-pyramid-of-pain-writeup-1d4f03e99eb9",
@@ -457,8 +408,8 @@
       ],
       "cover": "/uploads/writeups/thm-red-team-threat-intel/cover-v2.webp",
       "date": "2026-12-30",
-      "series": "",
-      "seriesOrder": 0,
+      "series": "Threat Intelligence",
+      "seriesOrder": 2,
       "featured": false,
       "published": true,
       "mediumUrl": "https://yutaev.medium.com/thinking-like-a-real-adversary-tryhackme-red-team-threat-intel-writeup-4181455a47a8",
@@ -587,43 +538,8 @@
       "image": "/uploads/certificates/arcx-threat-intelligence-analyst.webp"
     }
   ],
-  "hof": [
-    {
-      "id": "fa0f1578-deae-4b38-90f5-b1c45d6f186f",
-      "company": "Example Corp",
-      "title": "Stored XSS to Account Takeover",
-      "cve": "CVE-2026-0001",
-      "severity": "High",
-      "bounty": "Hall of Fame",
-      "date": "2026-02-01",
-      "url": "",
-      "logo": "",
-      "notes": "Sample entry — edit or delete from /admin → Hall of Fame."
-    },
-    {
-      "id": "bc97ff95-a5cc-4346-aec9-8c4ee04c6507",
-      "company": "Bug Bounty Program",
-      "title": "IDOR in User Export Endpoint",
-      "cve": "",
-      "severity": "Medium",
-      "bounty": "Bounty Awarded",
-      "date": "2025-11-15",
-      "url": "",
-      "logo": "",
-      "notes": "Sample entry — edit or delete from /admin → Hall of Fame."
-    }
-  ],
+  "hof": [],
   "platforms": [
-    {
-      "id": "35afb692-4707-4f8c-ac15-980195bac4c5",
-      "name": "HackerOne",
-      "handle": "@yut3ev",
-      "rank": "Bug Hunter",
-      "stats": "Edit your Signal / Impact / Reports in /admin → Platforms",
-      "url": "https://hackerone.com/",
-      "color": "#3dff7a",
-      "icon": "fa-solid fa-bug"
-    },
     {
       "id": "28b84c66-8e78-4f65-adfc-fbe087b5df1c",
       "name": "TryHackMe",
@@ -634,16 +550,6 @@
       "color": "#ff0000",
       "icon": "fa-solid fa-flag",
       "embedUrl": "https://tryhackme.com/badge/t/be2cf8fd13e5e59cb8d0779e9812f9c5a55f14b5279888d7b62fe803d2dc9500b47f0f62eccbaba1dc89db4c2fe08eb4/embed"
-    },
-    {
-      "id": "217d28d2-ee95-441f-afc1-17dc4dc34cd5",
-      "name": "HackTheBox",
-      "handle": "@yut3ev",
-      "rank": "Hacker",
-      "stats": "Edit your Rank / Owns in /admin → Platforms",
-      "url": "https://app.hackthebox.com/",
-      "color": "#9fef00",
-      "icon": "fa-solid fa-cube"
     }
   ]
 }

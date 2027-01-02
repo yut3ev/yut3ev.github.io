@@ -459,8 +459,8 @@ const homePre = `<div class="container" style="padding:40px 0">
   <section>${marked.parse(s.about || '')}</section>
   <h2>Writeups</h2>
   <ul>${writeups.map((w) => `<li><a href="/writeups/${encodeURIComponent(w.slug)}/">${esc(w.title)}</a>${w.title_ar ? ` — <span lang="ar" dir="rtl">${esc(w.title_ar)}</span>` : ''} — ${esc(w.summary || '')}</li>`).join('')}</ul>
-  <h2>Projects</h2>
-  <ul>${projects.map((p) => `<li><a href="/projects/${encodeURIComponent(p.slug)}/">${esc(p.title)}</a> — ${esc(p.summary || '')}</li>`).join('')}</ul>
+  ${projects.length ? `<h2>Projects</h2>
+  <ul>${projects.map((p) => `<li><a href="/projects/${encodeURIComponent(p.slug)}/">${esc(p.title)}</a> — ${esc(p.summary || '')}</li>`).join('')}</ul>` : ''}
   <p><a href="/about/">About</a> · <a href="/hof/">Hall of Fame</a> · <a href="/certificates/">Certificates</a> · <a href="/cv/">CV</a> · <a href="/pgp/">PGP &amp; Security.txt</a></p>
 </div>`;
 
@@ -746,12 +746,16 @@ const llmsTxt = [
   '## Writeups',
   ...writeups.map((w) => `- [${w.title}](${baseUrl}/writeups/${encodeURIComponent(w.slug)}/)${w.title_ar ? ` | AR: ${w.title_ar}` : ''}: ${w.summary || ''} (${w.category || 'Writeup'}${w.date ? `, ${w.date}` : ''})`),
   '',
-  '## Projects',
-  ...projects.map((p) => `- [${p.title}](${baseUrl}/projects/${encodeURIComponent(p.slug)}/): ${p.summary || ''}${p.github && isRealProfileUrl(p.github) ? ` — ${p.github}` : ''}`),
-  '',
-  '## Hall of Fame & CVEs',
-  ...hof.map((h) => `- ${h.company}: ${h.title}${h.cve ? ` (${h.cve})` : ''}${h.severity ? ` [${h.severity}]` : ''}${h.bounty ? ` — ${h.bounty}` : ''}`),
-  '',
+  ...(projects.length ? [
+    '## Projects',
+    ...projects.map((p) => `- [${p.title}](${baseUrl}/projects/${encodeURIComponent(p.slug)}/): ${p.summary || ''}${p.github && isRealProfileUrl(p.github) ? ` — ${p.github}` : ''}`),
+    '',
+  ] : []),
+  ...(hof.length ? [
+    '## Hall of Fame & CVEs',
+    ...hof.map((h) => `- ${h.company}: ${h.title}${h.cve ? ` (${h.cve})` : ''}${h.severity ? ` [${h.severity}]` : ''}${h.bounty ? ` — ${h.bounty}` : ''}`),
+    '',
+  ] : []),
   '## Certificates',
   ...certs.map((c) => `- ${c.title} — ${c.issuer || ''}${c.date ? ` (${c.date})` : ''}${c.credentialId ? ` [ID: ${c.credentialId}]` : ''}${c.url && isAbsHttp(c.url) ? ` — ${c.url}` : ''}`),
   '',
@@ -791,19 +795,21 @@ const llmsFull = [
     w.summary_ar ? `\n### Arabic Summary\n${w.summary_ar}\n` : '',
     '',
   ].filter((l) => l !== null).join('\n')),
-  '---',
-  '',
-  '# Full Projects',
-  '',
-  ...projects.map((p) => [
-    `## ${p.title}`,
-    `- URL: ${baseUrl}/projects/${encodeURIComponent(p.slug)}/`,
-    p.github ? `- GitHub: ${p.github}` : null,
-    `- Tags: ${(p.tags || []).join(', ')}`,
+  ...(projects.length ? [
+    '---',
     '',
-    p.content || p.summary || '',
+    '# Full Projects',
     '',
-  ].filter((l) => l !== null).join('\n')),
+    ...projects.map((p) => [
+      `## ${p.title}`,
+      `- URL: ${baseUrl}/projects/${encodeURIComponent(p.slug)}/`,
+      p.github ? `- GitHub: ${p.github}` : null,
+      `- Tags: ${(p.tags || []).join(', ')}`,
+      '',
+      p.content || p.summary || '',
+      '',
+    ].filter((l) => l !== null).join('\n')),
+  ] : []),
 ].join('\n');
 fs.writeFileSync(path.join(OUT_DIR, 'llms-full.txt'), llmsFull);
 
