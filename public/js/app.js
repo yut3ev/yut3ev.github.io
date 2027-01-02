@@ -1239,21 +1239,73 @@
     $$('p, h1, h2, h3, h4, li, blockquote', root).forEach((el) => {
       if (!el.closest('pre')) el.setAttribute('dir', 'auto');
     });
+    const LANG_MAP = {
+      sh: 'BASH', shell: 'BASH', bash: 'BASH', zsh: 'ZSH',
+      py: 'PYTHON', python: 'PYTHON',
+      cpp: 'C++', 'c++': 'C++', c: 'C',
+      js: 'JS', javascript: 'JS', ts: 'TS', typescript: 'TS',
+      ps1: 'POWERSHELL', powershell: 'POWERSHELL',
+      txt: 'TEXT', text: 'TEXT', plaintext: 'TEXT',
+      yml: 'YAML', yaml: 'YAML', md: 'MARKDOWN', markdown: 'MARKDOWN',
+    };
+    const fmtLang = (raw) => {
+      const k = String(raw || '').toLowerCase();
+      return LANG_MAP[k] || (k ? k.toUpperCase() : 'CODE');
+    };
+    const copyText = async (text) => {
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text);
+      }
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } finally { ta.remove(); }
+    };
     $$('pre', root).forEach((pre) => {
+      const codeEl = pre.querySelector('code');
+      if (codeEl && codeEl.classList.contains('language-mermaid')) return;
+      if (pre.querySelector('.code-bar')) return;
       pre.setAttribute('dir', 'ltr');
-      const b = document.createElement('button'); b.className = 'copy-btn'; b.textContent = 'COPY';
+      const m = codeEl ? codeEl.className.match(/language-([a-z0-9+#-]+)/i) : null;
+      const langLabel = m ? fmtLang(m[1]) : 'CODE';
+      const bar = document.createElement('div');
+      bar.className = 'code-bar';
+      bar.setAttribute('dir', 'ltr');
+      bar.innerHTML = `<div class="code-bar-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">${esc(langLabel)}</span></div><button type="button" class="copy-btn" aria-label="Copy code"><i class="fa-regular fa-copy"></i> <span>COPY</span></button>`;
+      const b = bar.querySelector('.copy-btn');
+      let resetTimer = 0;
       b.onclick = () => {
-        navigator.clipboard.writeText(pre.innerText.replace(/COPY$/, '').trim()).then(() => {
+        const raw = (codeEl ? codeEl.textContent : pre.textContent).replace(/\n$/, '');
+        copyText(raw).then(() => {
           window.PacSfx?.click();
-          b.textContent = 'COPIED!';
-          setTimeout(() => { b.textContent = 'COPY'; }, 1400);
-        });
+          b.classList.add('copied');
+          b.innerHTML = '<i class="fa-solid fa-check"></i> <span>COPIED!</span>';
+          clearTimeout(resetTimer);
+          resetTimer = setTimeout(() => {
+            b.classList.remove('copied');
+            b.innerHTML = '<i class="fa-regular fa-copy"></i> <span>COPY</span>';
+          }, 1500);
+        }).catch(() => {});
       };
-      pre.appendChild(b);
+      pre.insertBefore(bar, pre.firstChild);
     });
     $$('a[href^="http"]', root).forEach((a) => { a.target = '_blank'; a.rel = 'noopener'; });
     $$('img', root).forEach((img) => { img.loading = 'lazy'; img.dataset.zoom = 1; });
-    const hl = () => { if (window.hljs) $$('pre code', root).forEach((c) => { if (!c.classList.contains('language-mermaid')) window.hljs.highlightElement(c); }); };
+    const hl = () => {
+      if (!window.hljs) return;
+      $$('pre code', root).forEach((c) => {
+        if (c.classList.contains('language-mermaid')) return;
+        window.hljs.highlightElement(c);
+        const langEl = c.closest('pre')?.querySelector('.code-lang');
+        if (langEl && langEl.textContent === 'CODE' && c.result?.language) {
+          langEl.textContent = fmtLang(c.result.language);
+        }
+      });
+    };
     if (window.hljs) hl(); else window.addEventListener('load', hl, { once: true });
 
     // Lazy Mermaid.js diagram rendering
